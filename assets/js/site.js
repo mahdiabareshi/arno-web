@@ -1,5 +1,5 @@
 /* ============================================================
-   ARNO ENGINEERS GROUP — v4 LUXURY MOTION ENGINE
+   ARNO ENGINEERS GROUP — v4.9 LUXURY MOTION ENGINE
    GSAP 3.12 + ScrollTrigger + Lenis smooth scroll
    - All assets local, no CDN
    - Full fallback chain: GSAP → CSS transitions → no-JS visible
@@ -27,16 +27,14 @@
       sending: 'در حال ارسال…',
       okTitle: 'درخواست شما ثبت شد',
       okBody: 'از توجه شما سپاسگزاریم. تیم آرنو در اولین فرصت با شما تماس می‌گیرد.',
-      errFields: 'لطفاً نام، شماره تماس معتبر و نوع درخواست را کامل کنید.',
-      demoNote: 'این فرم در نسخه‌ی نمایشی به سرور متصل نیست؛ در استقرار نهایی به ایمیل یا CRM متصل می‌شود.'
+      errFields: 'لطفاً نام، شماره تماس معتبر و نوع درخواست را کامل کنید.'
     },
     en: {
       menuOpen: 'Open menu', menuClose: 'Close menu',
       sending: 'Sending…',
       okTitle: 'Your request has been received',
       okBody: 'Thank you for your interest. The ARNO team will contact you shortly.',
-      errFields: 'Please complete your name, a valid phone number and the request type.',
-      demoNote: 'This form is not connected to a server in the demo build; it will be wired to email/CRM in production.'
+      errFields: 'Please complete your name, a valid phone number and the request type.'
     }
   };
   var T = TXT[lang];
@@ -81,6 +79,16 @@
   /* ---------- Mobile menu ---------- */
   var mt = $('.menu-toggle'), mm = $('.mobile-menu'), menuOpen = false;
   if (mt && mm) {
+    mm.setAttribute('data-lenis-prevent', ''); /* v4.9: wheel/touch scroll belongs to the menu */
+    var mVeil = document.createElement('div');
+    mVeil.className = 'mobile-veil';
+    document.body.appendChild(mVeil);
+    /* v4.9: highlight the current page inside the compact menu */
+    var curPath = (location.pathname.split('/').pop() || 'index.html');
+    $$('a', mm).forEach(function (a) {
+      var h = (a.getAttribute('href') || '').split('/').pop();
+      if (h && h === curPath) a.classList.add('active');
+    });
     var setMenu = function (state) {
       menuOpen = state;
       mm.classList.toggle('open', state);
@@ -91,6 +99,7 @@
       if (lenis) { state ? lenis.stop() : lenis.start(); }
     };
     mt.addEventListener('click', function () { setMenu(!menuOpen); });
+    mVeil.addEventListener('click', function () { setMenu(false); });
     $$('a', mm).forEach(function (a) { a.addEventListener('click', function () { setMenu(false); }); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menuOpen) setMenu(false); });
     window.addEventListener('resize', function () { if (menuOpen && window.innerWidth > 980) setMenu(false); });
@@ -186,6 +195,27 @@
         }
       });
     });
+  }
+
+  /* ---------- v4.9 guard: reveal-image never stuck half-clipped ---------- */
+  function guardRevealImages() {
+    if (!('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        var el = en.target;
+        io.unobserve(el);
+        setTimeout(function () {
+          if (hasGsap) {
+            var t = gsap.getTweensOf(el);
+            for (var i = 0; i < t.length; i++) t[i].kill();
+            gsap.set(el, { clearProps: 'clipPath,opacity,transform' });
+          }
+          el.classList.add('visible');
+        }, 2400);
+      });
+    }, { threshold: .1 });
+    $$('.reveal-image').forEach(function (el) { io.observe(el); });
   }
 
   /* ---------- Parallax (ScrollTrigger scrub — no layout thrash) ---------- */
@@ -298,11 +328,19 @@
     sources.slice(1).forEach(function (name) {
       var s = document.createElement('div'); s.className = 'hero-slide';
       var img = document.createElement('img');
-      img.src = '../assets/images/' + name + '.webp';
       img.alt = ''; img.decoding = 'async';
+      img.dataset.src = '../assets/images/' + name + '.webp'; /* v4.9: lazy — first paint stays fast */
       s.appendChild(img); bg.appendChild(s);
       slides.push(s);
     });
+    var armSlides = function () {
+      slides.forEach(function (s) {
+        var im = s.querySelector('img');
+        if (im && im.dataset.src) { im.src = im.dataset.src; delete im.dataset.src; }
+      });
+    };
+    if (document.readyState === 'complete') setTimeout(armSlides, 900);
+    else window.addEventListener('load', function () { setTimeout(armSlides, 900); });
 
     var idx = 0, timer = null, inView = true;
     function pad(n) { return ('0' + n).slice(-2); }
@@ -319,10 +357,21 @@
       if (n === idx) return;
       var prev = slides[idx];
       idx = n;
-      gsap.to(prev, { opacity: 0, duration: 1.3, ease: 'power2.inOut' });
-      gsap.to(slides[n], { opacity: 1, duration: 1.3, ease: 'power2.inOut' });
-      kenBurns(slides[n]);
-      counterTick(n + 1);
+      var img = slides[n].querySelector('img');
+      var go = function () {
+        gsap.to(prev, { opacity: 0, duration: 1.3, ease: 'power2.inOut' });
+        gsap.to(slides[n], { opacity: 1, duration: 1.3, ease: 'power2.inOut' });
+        kenBurns(slides[n]);
+        counterTick(n + 1);
+      };
+      /* v4.9: wait for the frame to be decoded — no black / half-loaded slide */
+      if (img && !img.complete) {
+        var fired = false;
+        var once = function () { if (fired) return; fired = true; go(); };
+        img.addEventListener('load', once, { once: true });
+        img.addEventListener('error', once, { once: true });
+        setTimeout(once, 2800);
+      } else go();
     }
     function schedule() {
       if (timer) timer.kill();
@@ -469,9 +518,6 @@
       var msg = document.createElement('div');
       msg.className = 'form-msg'; msg.setAttribute('aria-live', 'polite');
       if (btn) f.insertBefore(msg, btn); else f.appendChild(msg);
-      var note = document.createElement('div');
-      note.className = 'form-note'; note.textContent = T.demoNote;
-      f.appendChild(note);
       var sel = f.querySelector('select');
       if (sel) {
         var firstOpt = sel.querySelector('option');
@@ -753,7 +799,7 @@
     if (!pre) { finish(); return; }
     if (!anim) {
       pre.classList.add('out');
-      setTimeout(function () { pre.style.display = 'none'; finish(); }, reduced ? 120 : 850);
+      setTimeout(function () { pre.style.display = 'none'; finish(); }, reduced ? 120 : 450);
       return;
     }
     var line = $('.preline span'), logo = $('.preloader img');
@@ -769,14 +815,14 @@
           finish();
         }
       })
-        .to('.preloader-inner', { opacity: 0, y: -26, duration: .45, ease: 'power2.in' })
-        .to(pre, { yPercent: -100, duration: .85, ease: 'power4.inOut' }, '-=.12');
+        .to('.preloader-inner', { opacity: 0, y: -26, duration: .32, ease: 'power2.in' })
+        .to(pre, { yPercent: -100, duration: .62, ease: 'power4.inOut' }, '-=.1');
     };
     window.addEventListener('load', function () { pageLoaded = true; maybeOut(); });
-    setTimeout(function () { pageLoaded = true; maybeOut(); }, 3200); // safety — never stuck
+    setTimeout(function () { pageLoaded = true; maybeOut(); }, 1800); // safety — never stuck
     gsap.timeline({ onComplete: function () { introDone = true; maybeOut(); } })
-      .to(logo, { opacity: .95, scale: 1, duration: .7, ease: 'power2.out' })
-      .fromTo(line, { scaleX: 0, transformOrigin: '50% 50%' }, { scaleX: 1, duration: 1.05, ease: 'power2.inOut' }, '-=.25');
+      .to(logo, { opacity: .95, scale: 1, duration: .5, ease: 'power2.out' })
+      .fromTo(line, { scaleX: 0, transformOrigin: '50% 50%' }, { scaleX: 1, duration: .62, ease: 'power2.inOut' }, '-=.18');
   }
 
   /* ---------- Hidden admin access: 4 quick taps on the ARNO logo ---------- */
@@ -889,6 +935,7 @@
       '<div class="dock-svc-list">' + list + '</div>' +
       '<a class="dock-svc-all" href="services.html">' + DT.all + '<b>↗</b></a>' +
       '</div>';
+    sheet.setAttribute('data-lenis-prevent', ''); /* v4.9: sheet scrolls anywhere, no stray scrollbar */
     document.body.appendChild(sheet);
 
     var opened = false;
@@ -922,6 +969,7 @@
     primeHeroStates();
     if (anim) {
       setupReveals();
+      guardRevealImages();
       setupParallax();
       setupPageHero();
       setupCta();

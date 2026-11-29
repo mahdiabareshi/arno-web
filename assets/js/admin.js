@@ -1,5 +1,5 @@
 /* ============================================================
-   ARNO ADMIN PANEL — v4.8 TEST EDITION
+   ARNO ADMIN PANEL — v4.9
    Hidden access: 4 quick taps on the ARNO logo → PIN gate → panel.
    Self-contained (no backend): settings persist in localStorage
    of this browser and are applied on every page load.
@@ -60,7 +60,6 @@
       pin: '1234',
       site: { phone: '021 7780 5206', email: 'info@arnoarc.com', web: 'www.arnoarc.com', insta: '@arno_civil' },
       theme: { accent: '', preloader: false, noise: false, cursor: false },
-      hideFormNote: false,
       footerNote: '',
       seo: {},
       texts: {},
@@ -114,7 +113,6 @@
     if (S.site.web) $$('a[href="https://www.arnoarc.com"]').forEach(function (a) { a.textContent = S.site.web; });
     if (S.site.insta) $$('a[href*="instagram.com/arno"]').forEach(function (a) { a.textContent = S.site.insta; });
     if (S.footerNote) $$('.footer-bottom span:last-child').forEach(function (s) { s.textContent = S.footerNote; });
-    $$('.form-note').forEach(function (n) { n.style.display = S.hideFormNote ? 'none' : ''; });
   }
   function applySeo() {
     var o = S.seo[pageKey];
@@ -257,7 +255,7 @@
       '<button class="aa-lock-close" type="button" aria-label="بستن">✕</button>' +
       '<div class="aa-mono"><img src="' + logoSrc() + '" alt="ARNO"></div>' +
       '<h2>پنل مدیریت آرنو</h2>' +
-      '<p class="aa-sub">برای ورود، کد چهاررقمی نسخه‌ی آزمایشی را وارد کنید</p>' +
+      '<p class="aa-sub">برای ورود، کد چهاررقمی را وارد کنید</p>' +
       '<div class="aa-dots"><i></i><i></i><i></i><i></i></div>' +
       '<div class="aa-pad"></div>' +
       '<div class="aa-hint">کد نسخه تستی: <b>' + esc(S.pin) + '</b></div>' +
@@ -348,9 +346,9 @@
     panelEl.innerHTML =
       '<div class="aa-shell">' +
       '<aside class="aa-side">' +
-      '<div class="aa-brand"><img src="' + logoSrc() + '" alt="ARNO"><div><b>پنل مدیریت آرنو</b><span>نسخه آزمایشی · v4.8</span></div></div>' +
+      '<div class="aa-brand"><img src="' + logoSrc() + '" alt="ARNO"><div><b>پنل مدیریت آرنو</b><span>v4.9</span></div></div>' +
       '<nav class="aa-nav"></nav>' +
-      '<div class="aa-side-foot">تمام تغییرات فقط در مرورگر شما ذخیره می‌شود.<br>اتصال به سرور در نسخه‌ی نهایی فعال خواهد شد.<br><b>ARNO Admin · Test</b></div>' +
+      '<div class="aa-side-foot">تمام تغییرات فقط در مرورگر شما ذخیره می‌شود.<br><b>ARNO Admin</b></div>' +
       '</aside>' +
       '<div class="aa-main">' +
       '<div class="aa-top"><h1 id="aa-title">داشبورد</h1><span class="aa-save"><i></i>ذخیره خودکار فعال</span>' +
@@ -414,7 +412,7 @@
   function reRender() { render(); }
 
 
-  /* ---------------- v4.8: Article / Project builder ---------------- */
+  /* ---------------- v4.9: Article / Project builder ---------------- */
   var LSD = 'arno_admin_drafts_v1';
   var BD = null;
   function loadD() { try { return JSON.parse(localStorage.getItem(LSD)) || []; } catch (e) { return []; } }
@@ -706,7 +704,7 @@
     var articles = REGISTRY.filter(function (r) { return r[2] === 'article' && r[1] === 'fa'; }).length;
     var projects = REGISTRY.filter(function (r) { return r[2] === 'project' && r[1] === 'fa'; }).length;
     root.innerHTML =
-      '<div class="aa-hero"><span class="aa-tag">نسخه آزمایشی پنل مدیریت</span>' +
+      '<div class="aa-hero"><span class="aa-tag">پنل مدیریت آرنو</span>' +
       '<h2>خوش آمدید — همه‌ی ' + toFa(AUDIT.pages) + ' صفحه بررسی و به پنل متصل شد.</h2>' +
       '<p>بررسی خط‌به‌خط کامل انجام شد: ' + toFa(AUDIT.images) + ' تصویر (متن جایگزین ' + toFa(AUDIT.altFixed) + ' تصویر تکمیل شد)، ' + toFa(AUDIT.sections) + ' بخش، ' + toFa(AUDIT.forms) + ' فرم تماس. هر موردی که نیازمند تغییر، افزودن یا حذف بود در همین پنل قابل مدیریت است.</p></div>' +
       '<div class="aa-stats">' +
@@ -725,7 +723,6 @@
     q.appendChild(swRow('حذف صفحه‌ی پیش‌بارگذاری (لودینگ)', 'نمایش مستقیم سایت بدون انیمیشن ورود', S.theme.preloader, function (v) { S.theme.preloader = v; save(); applyTheme(); }));
     q.appendChild(swRow('حذف افکت نویز پس‌زمینه', 'لایه‌ی دانه‌ای ظریف روی کل سایت', S.theme.noise, function (v) { S.theme.noise = v; save(); applyTheme(); }));
     q.appendChild(swRow('حذف نشانگر سفارشی موس', 'بازگشت به نشانگر پیش‌فرض مرورگر', S.theme.cursor, function (v) { S.theme.cursor = v; save(); applyTheme(); }));
-    q.appendChild(swRow('پنهان‌کردن یادداشت فرم نمایشی', 'متن «این فرم به سرور متصل نیست» زیر فرم تماس', S.hideFormNote, function (v) { S.hideFormNote = v; save(); applySite(); }));
     var rc = root.querySelector('#aa-recent');
     if (!msgs.length) rc.innerHTML = '<div class="aa-empty">' + ico('inbox') + '<br>هنوز پیامی ثبت نشده است.<br>پیام‌های فرم تماس سایت همین‌جا نمایش داده می‌شوند.</div>';
     else msgs.slice(0, 3).forEach(function (m) { rc.appendChild(msgCard(m, false)); });
@@ -763,8 +760,6 @@
     bindVal('aa-f-web', function (v) { S.site.web = v; });
     bindVal('aa-f-insta', function (v) { S.site.insta = v; });
     bindVal('aa-f-foot', function (v) { S.footerNote = v; });
-    var note = root.querySelector('#aa-f-note');
-    note.appendChild(swRow('پنهان‌کردن یادداشت نسخه‌ی نمایشی فرم', 'متن کوچک زیر فرم تماس', S.hideFormNote, function (v) { S.hideFormNote = v; save(); applySite(); }));
     var sav = document.createElement('button');
     sav.className = 'aa-btn gold'; sav.textContent = 'ذخیره و اعمال روی سایت';
     sav.addEventListener('click', function () { save(); applySite(); applyTheme(); toast('روی همه‌ی صفحات اعمال شد'); });
@@ -1013,7 +1008,7 @@
     root.innerHTML =
       '<div class="aa-card"><h3>' + ico('gear') + 'کد ورود پنل</h3>' +
       '<div class="aa-row">' + field('کد فعلی (چهاررقمی)', S.pin, 'aa-f-pin') + '<div class="aa-field"><label>&nbsp;</label><button class="aa-btn gold" id="aa-pin-save" type="button" style="width:100%">ذخیره کد</button></div></div>' +
-      '<p class="aa-note">این کد فقط برای نسخه‌ی آزمایشی است؛ در نسخه‌ی نهایی با ورود امن سرور جایگزین می‌شود.</p></div>' +
+      '</div>' +
       '<div class="aa-card"><h3>' + ico('down') + 'پشتیبان‌گیری تنظیمات</h3>' +
       '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="aa-btn" id="aa-exp" type="button">' + ico('down') + '<span>دانلود فایل پشتیبان</span></button>' +
       '<label class="aa-btn" style="cursor:pointer">' + ico('up') + '<span>بازیابی از فایل</span><input type="file" id="aa-imp" accept=".json" style="display:none"></label></div>' +
@@ -1023,7 +1018,7 @@
       '<button class="aa-btn danger" id="aa-reset" type="button">بازنشانی کامل پنل</button></div>' +
       '<p class="aa-note">بازنشانی کامل، همه‌ی تغییرات را به حالت اولیه برمی‌گرداند.</p></div>' +
       '<div class="aa-card"><h3>' + ico('dash') + 'درباره این نسخه</h3>' +
-      '<p class="aa-note" style="margin:0">پنل مدیریت آرنو — نسخه‌ی آزمایشی v4.8. تازه‌ها: ساخت مقاله و پروژه با منوی سئو، دانلود HTML و پیش‌نمایش. دسترسی مخفی: ۴ ضربه‌ی سریع روی لوگوی آرنو در بالای سایت. داده‌ها در localStorage مرورگر نگه‌داری می‌شوند و در استقرار نهایی به پنل سرور واقعی (مدیریت محتوا، پرونده‌ها و پیام‌ها) ارتقا داده می‌شود.</p></div>';
+      '<p class="aa-note" style="margin:0">پنل مدیریت آرنو — v4.9. تازه‌ها: ساخت مقاله و پروژه با منوی سئو، دانلود HTML و پیش‌نمایش. دسترسی مخفی: ۴ ضربه‌ی سریع روی لوگوی آرنو در بالای سایت. داده‌ها در همین مرورگر ذخیره می‌شوند.</p></div>';
     root.querySelector('#aa-pin-save').addEventListener('click', function () {
       var v = document.getElementById('aa-f-pin').value.trim();
       if (!/^\d{4}$/.test(v)) { toast('کد باید دقیقاً ۴ رقم باشد'); return; }
