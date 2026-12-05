@@ -702,7 +702,7 @@
       footH: ['ارتباط', 'شرکت', 'خدمات'], footCompany: [['about.html', 'درباره ما'], ['projects.html', 'پروژه‌ها'], ['academy.html', 'آکادمی'], ['insights.html', 'مقالات']],
       footSvc: [['architecture.html', 'طراحی معماری'], ['construction.html', 'اجرا و مدیریت ساخت'], ['qualified-executor.html', 'مجری ذی‌صلاح'], ['supervision.html', 'کنترل و نظارت پروژه'], ['development.html', 'مشارکت در ساخت'], ['renovation.html', 'بازسازی']],
       footNote: 'مطالب فنی و مقرراتی باید متناسب با شرایط و ضوابط روز هر پروژه راستی‌آزمایی شوند.',
-      imgAltA: 'تصویر مقاله: ', imgAltP: 'تصویر پروژه: ', dir: 'rtl'
+      imgAltA: 'تصویر مقاله: ', imgAltP: 'تصویر پروژه: ', galAria: 'گالری تصاویر پروژه', galH2: 'گالری پروژه', galMore: 'مشاهدهی بیشتر تصاویر (%n)', galLess: 'نمایش کمتر', dir: 'rtl'
     },
     en: {
       nav: [['index.html', 'Home'], ['about.html', 'About'], ['services.html', 'Services'], ['projects.html', 'Projects'], ['partnership.html', 'Development'], ['academy.html', 'Academy'], ['insights.html', 'Insights'], ['contact.html', 'Contact']],
@@ -712,7 +712,7 @@
       footH: ['Contact', 'Company', 'Services'], footCompany: [['about.html', 'About'], ['projects.html', 'Projects'], ['academy.html', 'Academy'], ['insights.html', 'Insights']],
       footSvc: [['architecture.html', 'Architecture Design'], ['construction.html', 'Construction & Delivery'], ['qualified-executor.html', 'Qualified Executor'], ['supervision.html', 'Project Supervision & QC'], ['development.html', 'Development & Partnership'], ['renovation.html', 'Renovation']],
       footNote: 'Technical and regulatory content must be verified for each project and current local requirements.',
-      imgAltA: 'Article image — ', imgAltP: 'Project image — ', dir: 'ltr'
+      imgAltA: 'Article image — ', imgAltP: 'Project image — ', galAria: 'Project photo gallery', galH2: 'Project Gallery', galMore: 'Show More Photos (%n)', galLess: 'Show Less', dir: 'ltr'
     }
   };
   function genHead(d, ch, kind) {
@@ -762,9 +762,10 @@
     var feats = (d.features || []).filter(function (f) { return f.h || f.p; }).map(function (f) {
       return '<div class="feature"><h3>' + esc(f.h) + '</h3><p>' + esc(f.p) + '</p></div>';
     }).join('');
-    var gal = (d.gallery || []).filter(function (g) { return g.src; }).map(function (g) {
-      return '<section class="section" style="padding-top:0"><div class="wrap"><div class="image-frame reveal-image" style="min-height:430px"><img loading="lazy" decoding="async" src="' + esc(g.src) + '" alt="' + esc(g.alt || alt) + '"></div></div></section>';
-    }).join('');
+    var its = (d.gallery || []).filter(function (g) { return g.src; });
+    var gi = function (g, big) { return '<button type="button" class="g-item' + (big ? ' g-big' : '') + '" data-gitem><img loading="lazy" decoding="async" src="' + esc(g.src) + '" alt="' + esc(g.alt || alt) + '"></button>'; };
+    var pre = its.slice(0, 6), rest = its.slice(6);
+    var gal = its.length ? '<section class="section g-sec" data-gallery-root aria-label="' + esc(ch.galAria) + '"><div class="wrap"><div class="section-head reveal"><div class="index">PROJECT GALLERY</div><h2 class="duo">' + esc(ch.galH2) + '</h2></div><div class="g-grid" data-gmain>' + pre.map(function (g, i) { return gi(g, i === 0); }).join('') + '</div>' + (rest.length ? '<div class="g-more" data-gmore hidden><div class="g-grid">' + rest.map(function (g) { return gi(g, false); }).join('') + '</div></div><div class="g-actions reveal"><button type="button" class="btn g-toggle" data-gtoggle data-more="' + esc(ch.galMore.replace('%n', String(rest.length))) + '" data-less="' + esc(ch.galLess) + '" aria-expanded="false"><span>' + esc(ch.galMore.replace('%n', String(rest.length))) + '</span><b>&#8595;</b></button></div>' : '') + '</div></section>' : '';
     return genHead(d, ch, 'project') + genHeader(d, ch, 'project') +
       '<section class="page-hero"><div class="bg"><img fetchpriority="high" decoding="async" src="' + esc(d.heroImg) + '" alt="' + esc(alt) + '" data-parallax=".035"></div><div class="wrap"><div class="index">' + esc(d.label || 'SELECTED CONCEPT STUDY') + '</div><h1 class="duo">' + esc(d.h1) + '</h1><p>' + esc(d.sub) + '</p></div></section>' +
       '<section class="section story-dark"><div class="wrap split"><div class="reveal"><div class="index">PROJECT STORY</div><h2 class="duo">' + esc(d.storyH) + '</h2><p class="lead">' + esc(d.lead) + '</p><div class="why-note"><span class="why-note-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 3.2h8.3l3.7 3.7v13.9H6.2z"/><path d="M14.5 3.2v3.7h3.7"/><path d="M9.5 11.5h5"/><path d="M9.5 14.6h5"/><path d="M9.5 17.7h3"/></svg></span><div><h3>' + esc(d.whyH) + '</h3><p>' + esc(d.whyP) + '</p></div></div></div><div class="image-frame reveal-image"><img loading="lazy" decoding="async" src="' + esc(d.storyImg) + '" alt="' + esc(alt) + '"></div></div></section>' +
