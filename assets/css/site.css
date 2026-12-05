@@ -884,3 +884,60 @@ html[lang=fa] .acad-mini span{font-size:11.5px;line-height:2}
   .lb-count{top:18px;inset-inline-start:16px}
   .lb-cap{bottom:20px;font-size:12px}
 }
+
+/* ---------- v4.10 Velenjak: project meta strip + design detail cards ---------- */
+.p-meta{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:12px 40px;margin-top:30px;border-top:1px solid rgba(255,255,255,.08);padding-top:24px}
+.p-meta .k{display:block;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:rgba(198,160,95,.85);margin-bottom:6px}
+html[lang=fa] .p-meta .k{letter-spacing:.02em;font-size:11.5px}
+.p-meta b{font-weight:500;color:#e8e3d9;font-size:14px}
+.detail-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:46px}
+.detail{border:1px solid rgba(255,255,255,.09);border-radius:6px;padding:32px 28px;background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,0));transition:border-color .4s var(--ease)}
+.detail:hover{border-color:rgba(198,160,95,.45)}
+.detail-ic{display:flex;width:52px;height:52px;align-items:center;justify-content:center;border:1px solid rgba(198,160,95,.4);border-radius:50%;color:var(--gold);background:rgba(198,160,95,.07);margin-bottom:22px}
+.detail-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.detail h3{font-size:19px;color:#efe9df;margin-bottom:14px}
+.detail p{font-size:14px;line-height:2.05;color:#b6b0a5}
+@media(max-width:1060px){.detail-grid{grid-template-columns:1fr;gap:14px}.detail{padding:26px 22px}}
+@media(max-width:760px){.p-meta{grid-template-columns:repeat(2,1fr);gap:14px 22px}}
+
+/* ---------- v4.10 Velenjak: project meta strip + design detail cards ---------- */
+.p-meta{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:12px 40px;margin-top:30px;border-top:1px solid rgba(255,255,255,.08);padding-top:24px}
+.p-meta .k{display:block;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:rgba(198,160,95,.85);margin-bottom:6px}
+html[lang=fa] .p-meta .k{letter-spacing:.02em;font-size:11.5px}
+.p-meta b{font-weight:500;color:#e8e3d9;font-size:14px}
+.detail-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:46px}
+.detail{border:1px solid rgba(255,255,255,.09);border-radius:6px;padding:32px 28px;background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,0));transition:border-color .4s var(--ease)}
+.detail:hover{border-color:rgba(198,160,95,.45)}
+.detail-ic{display:flex;width:52px;height:52px;align-items:center;justify-content:center;border:1px solid rgba(198,160,95,.4);border-radius:50%;color:var(--gold);background:rgba(198,160,95,.07);margin-bottom:22px}
+.detail-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.detail h3{font-size:19px;color:#efe9df;margin-bottom:14px}
+.detail p{font-size:14px;line-height:2.05;color:#b6b0a5}
+@media(max-width:1060px){.detail-grid{grid-template-columns:1fr;gap:14px}.detail{padding:26px 22px}}
+@media(max-width:760px){.p-meta{grid-template-columns:repeat(2,1fr);gap:14px 22px}}
+
+/* ---------- v4.10 Velenjak: project meta strip + design detail cards ---------- */
+.p-meta{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:12px 40px;margin-top:30px;border-top:1px solid rgba(255,255,255,.08);padding-top:24px}
+.p-meta .k{display:block;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:rgba(198,160,95,.85);margin-bottom:6px}
+html[lang=fa] .p-meta .k{letter-spacing:.02em;font-size:11.5px}
+.p-meta b{font-weight:500;color:#e8e3d9;font-size:14px}
+.detail-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:46px}
+.detail{border:1px solid rgba(255,255,255,.09);border-radius:6px;padding:32px 28px;background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,0));transition:border-color .4s var(--ease)}
+.detail:hover{border-color:rgba(198,160,95,.45)}
+.detail-ic{display:flex;width:52px;height:52px;align-items:center;justify-content:center;border:1px solid rgba(198,160,95,.4);border-radius:50%;color:var(--gold);background:rgba(198,160,95,.07);margin-bottom:22px}
+.detail-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.detail h3{font-size:19px;color:#efe9df;margin-bottom:14px}
+.detail p{font-size:14px;line-height:2.05;color:#b6b0a5}
+@media(max-width:1060px){.detail-grid{grid-template-columns:1fr;gap:14px}.detail{padding:26px 22px}}
+@media(max-width:760px){.p-meta{grid-template-columns:repeat(2,1fr);gap:14px 22px}}
+
+/* v4.10 balanced gallery grids: 9 preview cells -> 3x3, 10 more cells -> 2x5 */
+@media(min-width:761px){
+  .g-sec [data-gmain]{grid-template-columns:repeat(3,1fr)}
+  .g-sec [data-gmain] .g-item.g-big{grid-column:span 2;grid-row:span 2}
+}
+@media(min-width:1061px){
+  .g-sec .g-more .g-grid{grid-template-columns:repeat(5,1fr)}
+}
+@media(max-width:760px){
+  .g-sec [data-gmain] .g-item:last-child{grid-column:span 2}
+}

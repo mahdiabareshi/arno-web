@@ -415,7 +415,7 @@
         if (!img || !img.getAttribute('src')) return;
         var gi = items.length;
         btn.setAttribute('data-gi', String(gi));
-        items.push({ src: img.getAttribute('src'), alt: img.getAttribute('alt') || '' });
+        items.push({ src: img.getAttribute('data-full') || img.getAttribute('src'), alt: img.getAttribute('alt') || '' });
         btn.addEventListener('click', function () { openLB(gi); });
       });
     });
