@@ -1,0 +1,29 @@
+# ARNO Backend (v5.0) — Apache/LiteSpeed rules (cPanel shared hosting)
+
+Options -Indexes
+
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+</IfModule>
+
+# config.php نباید از طریق HTTP باز شود (فقط include می‌شود)
+<FilesMatch "^(config\.php)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+# فایل‌های اسکیما و مستندات از وب قابل دسترسی نباشند
+<FilesMatch "\.(sql|md|sqlite|db|log|ini|bak)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>

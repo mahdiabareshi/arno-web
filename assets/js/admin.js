@@ -1,7 +1,7 @@
 /* ============================================================
    ARNO ADMIN PANEL — v4.9
    Hidden access: 4 quick taps on the ARNO logo → PIN gate → panel.
-   Self-contained (no backend): settings persist in localStorage
+   v5.0: connects to PHP backend when available (messages, articles, projects, settings sync); localStorage otherwise
    of this browser and are applied on every page load.
    Sections: dashboard · content · pages(82) · articles · projects ·
              messages inbox · appearance · settings · live edit
@@ -70,7 +70,16 @@
   function loadS() { try { var s = JSON.parse(localStorage.getItem(LS)); return s && typeof s === 'object' ? Object.assign(defaults(), s) : defaults(); } catch (e) { return defaults(); } }
   function loadM() { try { return JSON.parse(localStorage.getItem(LSM)) || []; } catch (e) { return []; } }
   var S = loadS();
-  var save = function () { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} };
+  var saveT = 0;
+  var save = function () {
+    try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {}
+    if (srvReady()) {
+      clearTimeout(saveT);
+      saveT = setTimeout(function () {
+        window.ARNOAPI.put('settings.php', { data: { admin_settings_v1: S, admin_pin: String(S.pin) } });
+      }, 900);
+    }
+  };
   var toastT = null;
   function toast(txt) {
     var t = $('.aa-toast');
@@ -258,7 +267,7 @@
       '<p class="aa-sub">برای ورود، کد چهاررقمی را وارد کنید</p>' +
       '<div class="aa-dots"><i></i><i></i><i></i><i></i></div>' +
       '<div class="aa-pad"></div>' +
-      '<div class="aa-hint">کد نسخه تستی: <b>' + esc(S.pin) + '</b></div>' +
+      '<div class="aa-hint">' + (srvReady() ? 'حالت متصل به سرور — کد ورود را وارد کنید' : 'کد ورود محلی: <b>' + esc(S.pin) + '</b>') + '</div>' +
       '<div class="aa-err"></div>' +
       '</div>';
     var pad = lockEl.querySelector('.aa-pad');
@@ -346,12 +355,12 @@
     panelEl.innerHTML =
       '<div class="aa-shell">' +
       '<aside class="aa-side">' +
-      '<div class="aa-brand"><img src="' + logoSrc() + '" alt="ARNO"><div><b>پنل مدیریت آرنو</b><span>v4.9</span></div></div>' +
+      '<div class="aa-brand"><img src="' + logoSrc() + '" alt="ARNO"><div><b>پنل مدیریت آرنو</b><span>v5.0</span></div></div>' +
       '<nav class="aa-nav"></nav>' +
-      '<div class="aa-side-foot">تمام تغییرات فقط در مرورگر شما ذخیره می‌شود.<br><b>ARNO Admin</b></div>' +
+      '<div class="aa-side-foot" id="aa-side-note">تمام تغییرات فقط در مرورگر شما ذخیره می‌شود.<br><b>ARNO Admin</b></div>' +
       '</aside>' +
       '<div class="aa-main">' +
-      '<div class="aa-top"><h1 id="aa-title">داشبورد</h1><span class="aa-save"><i></i>ذخیره خودکار فعال</span>' +
+      '<div class="aa-top"><h1 id="aa-title">داشبورد</h1><span class="aa-api-chip" id="aa-api-chip">در حال اتصال…</span><span class="aa-save"><i></i>ذخیره خودکار فعال</span>' +
       '<div class="aa-top-actions">' +
       '<button class="aa-btn" id="aa-edit-live" type="button">' + ico('pencil') + '<span>ویرایش زنده صفحه</span></button>' +
       '<button class="aa-btn ghost" id="aa-close" type="button">مشاهده سایت</button>' +
@@ -374,6 +383,7 @@
     panelEl.querySelector('#aa-edit-live').addEventListener('click', enterEdit);
     document.addEventListener('keydown', onPanelKey);
     render();
+    bootServer();
   }
   function stopLenis() { try { if (window.__arnoLenis) window.__arnoLenis.stop(); } catch (e) {} }
   function startLenis() { try { if (window.__arnoLenis) window.__arnoLenis.start(); } catch (e) {} }
@@ -412,6 +422,216 @@
   function reRender() { render(); }
 
 
+
+  /* ================================================================
+     v5.0 — PHP backend integration (server sync, publish, media)
+     ================================================================ */
+  function srvReady() { return !!(window.ARNOAPI && window.ARNOAPI.isOnline && window.ARNOAPI.isOnline() && window.__arnoSrvAuthed); }
+  function setChip(txt, on) {
+    var c = document.getElementById('aa-api-chip');
+    if (c) { c.textContent = txt; c.classList.toggle('on', !!on); }
+    var note = document.getElementById('aa-side-note');
+    if (note) note.innerHTML = srvReady()
+      ? 'پیام‌ها، مقاله‌ها و پروژه‌ها روی <b>سرور (دیتابیس)</b> ذخیره می‌شوند.<br><b>ARNO Admin v5.0</b>'
+      : 'تمام تغییرات فقط در مرورگر شما ذخیره می‌شود.<br><b>ARNO Admin</b>';
+  }
+  function bootServer() {
+    if (!window.ARNOAPI) { setChip('آفلاین — ذخیره محلی', false); return; }
+    window.__arnoSrvAuthed = false;
+    setChip('در حال اتصال…', false);
+    window.ARNOAPI.probe().then(function (online) {
+      if (!online) { setChip('آفلاین — ذخیره محلی', false); return; }
+      window.ARNOAPI.post('auth.php', { pin: String(S.pin) }).then(function (r) {
+        if (r && r.ok && r.token) {
+          window.__arnoSrvAuthed = true;
+          window.ARNOAPI.tok(r.token);
+          setChip('متصل به سرور', true);
+          srvPullSettings(function () {
+            if (view === 'dash' || view === 'messages' || view === 'articles' || view === 'projects') render();
+          });
+        } else {
+          setChip('سرور در دسترس — کد ورود متفاوت است', false);
+        }
+      });
+    });
+  }
+  function srvPullSettings(after) {
+    if (!srvReady()) { if (after) after(); return; }
+    window.ARNOAPI.get('settings.php').then(function (r) {
+      if (r && r.ok && r.data && r.data.admin_settings_v1 && typeof r.data.admin_settings_v1 === 'object') {
+        S = Object.assign(defaults(), r.data.admin_settings_v1);
+        try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) { }
+        applyTheme(); applySite(); applySeo(); applyHidden(); applyTexts();
+      }
+      if (after) after();
+    }).catch(function () { if (after) after(); });
+  }
+  function srvList(root, kind) {
+    if (!srvReady() || !root) return;
+    var box = document.createElement('div');
+    box.className = 'aa-card';
+    box.innerHTML = '<h3>' + ico('pages') + 'منتشرشده روی سرور (<span id="aa-srv-n">…</span>)</h3>' +
+      '<p class="aa-note">این‌ها از دیتابیس سرور می‌آیند و با آدرس view.php برای همه‌ی بازدیدکننده‌ها باز می‌شوند.</p>' +
+      '<div id="aa-srv-list" class="aa-srv-list">در حال دریافت…</div>';
+    root.appendChild(box);
+    window.ARNOAPI.get(kind + 's.php?limit=50').then(function (r) {
+      var listEl = document.getElementById('aa-srv-list');
+      if (!listEl) return;
+      if (!r || !r.ok) { listEl.textContent = 'خطا در دریافت فهرست سرور'; return; }
+      var rows = r.data || [];
+      var nEl = document.getElementById('aa-srv-n');
+      if (nEl) nEl.textContent = toFa(rows.length);
+      if (!rows.length) { listEl.textContent = 'هنوز چیزی روی سرور منتشر نشده است.'; return; }
+      rows.forEach(function (it) {
+        var row = document.createElement('div');
+        row.className = 'aa-srv-row';
+        var b = document.createElement('b'); b.textContent = it.title;
+        var sp = document.createElement('span'); sp.textContent = (it.lang === 'fa' ? 'فارسی' : 'EN') + ' · ' + toFa(it.views) + ' بازدید';
+        var v = document.createElement('a'); v.className = 'aa-mini'; v.href = it.view_url; v.target = '_blank'; v.rel = 'noopener'; v.textContent = 'مشاهده';
+        var d = document.createElement('button'); d.className = 'aa-mini danger'; d.type = 'button'; d.textContent = 'حذف';
+        d.addEventListener('click', function () {
+          if (!window.confirm('این ' + (kind === 'article' ? 'مقاله' : 'پروژه') + ' از سرور حذف شود؟')) return;
+          window.ARNOAPI.del(kind + 's.php?id=' + it.id).then(function (r2) {
+            toast(r2 && r2.ok ? 'از سرور حذف شد' : 'حذف ناموفق');
+            if (r2 && r2.ok) render();
+          });
+        });
+        row.appendChild(b); row.appendChild(sp); row.appendChild(v); row.appendChild(d);
+        listEl.appendChild(row);
+      });
+    });
+  }
+  function srvStats(root) {
+    if (!srvReady() || !root) return;
+    var box = document.createElement('div');
+    box.className = 'aa-card';
+    box.innerHTML = '<h3>' + ico('dash') + 'سرور (بک‌اند PHP)</h3><div id="aa-srv-stats" class="aa-stats">در حال دریافت…</div>';
+    root.appendChild(box);
+    window.ARNOAPI.get('stats.php').then(function (r) {
+      var el = document.getElementById('aa-srv-stats');
+      if (!el) return;
+      if (!r || !r.ok) { el.textContent = 'دریافت آمار سرور ناموفق بود'; return; }
+      var d = r.data;
+      el.innerHTML = stat(toFa(d.messages.new), 'پیام جدید روی سرور') +
+        stat(toFa(d.messages.total), 'کل پیام‌های سرور') +
+        stat(toFa(d.articles.published), 'مقاله منتشرشده') +
+        stat(toFa(d.projects.published), 'پروژه منتشرشده') +
+        stat(toFa(d.media.count), 'تصویر آپلودی');
+    });
+  }
+  function bPublish() {
+    if (!BD) { toast('چیزی برای انتشار نیست'); return; }
+    if (!srvReady()) { toast('پنل به سرور متصل نیست — از «تنظیمات» آدرس API و کد ورود را بررسی کنید'); return; }
+    if (!String(BD.h1 || '').trim()) { toast('عنوان اصلی (H1) را کامل کنید'); return; }
+    var kind = BD.type === 'article' ? 'article' : 'project';
+    var payload = {
+      slug: safeSlug(BD.slug),
+      lang: BD.lang === 'en' ? 'en' : 'fa',
+      title: String(BD.h1 || '').trim(),
+      excerpt: String(kind === 'article' ? (BD.intro || '') : (BD.sub || BD.lead || '')).slice(0, 150),
+      cover: String(BD.heroImg || '').trim(),
+      status: 'published',
+      html: builderHTML()
+    };
+    toast('در حال انتشار روی سرور…');
+    window.ARNOAPI.post(kind === 'article' ? 'articles.php' : 'projects.php', payload).then(function (r) {
+      if (r && r.ok) {
+        toast('روی سرور منتشر شد ✓');
+        var url = (r.data && r.data.view_url) || '';
+        if (BD.draftId) saveD(loadD().filter(function (x) { return x.id !== BD.draftId; }));
+        if (url) setTimeout(function () { window.open(url, '_blank'); }, 700);
+        if (view === 'articleNew' || view === 'projectNew') { view = kind === 'article' ? 'articles' : 'projects'; render(); }
+      } else {
+        toast('انتشار ناموفق: ' + ((r && r.message) || 'خطای نامشخص'));
+      }
+    }).catch(function () { toast('انتشار ناموفق — شبکه را بررسی کنید'); });
+  }
+  function mediaCardHtml() {
+    if (!srvReady()) return '';
+    return '<div class="aa-card"><h3>' + ico('layers') + 'آپلود تصویر روی سرور</h3>' +
+      '<input type="file" id="aa-up" accept="image/jpeg,image/png,image/webp,image/gif">' +
+      '<button class="aa-mini" id="aa-up-btn" type="button">آپلود و درج در آخرین فیلد تصویر</button>' +
+      '<p class="aa-note" style="margin:8px 0 0">حداکثر ۴MB — JPG / PNG / WebP / GIF. بعد از آپلود، نشانی تصویر در آخرین فیلد تصویری که روی آن کلیک کرده‌اید درج می‌شود.</p>' +
+      '<div id="aa-up-list" class="aa-up-list"></div></div>';
+  }
+  function wireMediaUpload(root) {
+    var up = root.querySelector('#aa-up');
+    if (!up) return;
+    var list = root.querySelector('#aa-up-list');
+    root.querySelectorAll('input[list="aa-imglist"]').forEach(function (el) {
+      el.addEventListener('focusin', function () { window.__aaLastImgInput = el; });
+    });
+    var btn = root.querySelector('#aa-up-btn');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      if (!up.files || !up.files[0]) { toast('اول یک تصویر انتخاب کنید'); return; }
+      var api = window.ARNOAPI;
+      var fd = new FormData();
+      fd.append('file', up.files[0]);
+      toast('در حال آپلود…');
+      fetch(api.base() + '/upload.php', { method: 'POST', headers: { 'Authorization': 'Bearer ' + (api.tok() || '') }, body: fd })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (res && res.ok) {
+            toast('تصویر آپلود شد ✓');
+            var target = window.__aaLastImgInput;
+            if (target) { target.value = res.data.url; target.dispatchEvent(new Event('input')); }
+            if (list) {
+              var row = document.createElement('div');
+              row.className = 'aa-up-row';
+              var a = document.createElement('a');
+              a.href = res.data.url; a.target = '_blank'; a.rel = 'noopener';
+              a.textContent = res.data.file + ' — کلیک: درج در فیلد تصویر';
+              row.appendChild(a);
+              row.addEventListener('click', function (e) {
+                if (e.target === row && window.__aaLastImgInput) {
+                  window.__aaLastImgInput.value = res.data.url;
+                  window.__aaLastImgInput.dispatchEvent(new Event('input'));
+                  toast('نشانی درج شد');
+                }
+              });
+              list.insertBefore(row, list.firstChild);
+            }
+          } else {
+            toast('آپلود ناموفق: ' + ((res && res.message) || 'خطا'));
+          }
+        }).catch(function () { toast('آپلود ناموفق — اتصال سرور را بررسی کنید'); });
+    });
+  }
+  function vMessagesServer(root) {
+    root.insertAdjacentHTML('beforeend', '<div class="aa-toolbar"><span class="aa-save" style="border-color:rgba(198,160,95,.4);color:#a5a19a">صندوق پیام سرور — در حال دریافت…</span></div>');
+    window.ARNOAPI.get('messages.php?limit=200').then(function (r) {
+      if (!panelEl || view !== 'messages') return;
+      root.innerHTML = '';
+      if (!r || !r.ok) {
+        root.insertAdjacentHTML('beforeend', '<div class="aa-empty">' + ico('inbox') + '<br>دریافت پیام‌های سرور ناموفق بود.<br>' + esc(String((r && r.message) || '')) + '</div>');
+        return;
+      }
+      var list = (r.data || []).map(function (m) {
+        return { date: m.created_at, lang: m.lang, page: m.page, name: m.name, phone: m.phone, type: m.type, message: m.message, sid: m.id };
+      });
+      S.msgsSeen = list.length; save();
+      var head = document.createElement('div');
+      head.className = 'aa-toolbar';
+      head.innerHTML = '<span class="aa-save" style="border-color:rgba(198,160,95,.4);color:#a5a19a">' + toFa(list.length) + ' پیام روی سرور</span>';
+      var clr = document.createElement('button');
+      clr.className = 'aa-btn danger'; clr.innerHTML = ico('trash') + '<span>پاک‌کردن همه</span>';
+      clr.addEventListener('click', function () {
+        if (!list.length) { toast('پیامی نیست'); return; }
+        window.ARNOAPI.del('messages.php?all=1').then(function (r2) {
+          if (r2 && r2.ok) { render(); toast('صندوق سرور خالی شد'); } else { toast('حذف ناموفق'); }
+        });
+      });
+      head.appendChild(clr);
+      root.appendChild(head);
+      if (!list.length) {
+        root.insertAdjacentHTML('beforeend', '<div class="aa-empty">' + ico('inbox') + '<br>صندوق پیام سرور خالی است.<br>هر فرمی که در سایت ارسال شود (فارسی یا انگلیسی) بلافاصله اینجا ثبت می‌شود.</div>');
+        return;
+      }
+      list.forEach(function (m) { root.appendChild(msgCard(m, true)); });
+    });
+  }
+
   /* ---------------- v4.9: Article / Project builder ---------------- */
   var LSD = 'arno_admin_drafts_v1';
   var BD = null;
@@ -435,7 +655,7 @@
       var title = d.data.h1 || d.data.seoT || d.data.slug;
       return '<div class="aa-switch-row"><div class="aa-sw-txt"><b>' + esc(title) + '</b><span class="aa-meta"><span>' + esc(String(d.data.savedAt || '').slice(0, 10)) + '</span></span></div>' +
         '<div style="display:flex;gap:8px;flex:none"><button class="aa-mini" data-dd="' + d.id + '" data-da="open" type="button">ادامه</button>' +
-        '<button class="aa-mini" data-dd="' + d.id + '" data-da="dl" type="button">دانلود</button>' +
+        '<button class="aa-mini" data-dd="' + d.id + '" data-da="dl" type="button">دانلود</button>' + (srvReady() ? '<button class="aa-mini" data-dd="' + d.id + '" data-da="pub" type="button">انتشار</button>' : '') +
         '<button class="aa-mini danger" data-dd="' + d.id + '" data-da="del" type="button">حذف</button></div></div>';
     }).join('') + '</div>';
   }
@@ -447,6 +667,7 @@
         if (!rec) return;
         if (act === 'open') { BD = rec.data; BD.type = rec.type; view = rec.type === 'article' ? 'articleNew' : 'projectNew'; render(); }
         else if (act === 'dl') { var keep = BD; BD = rec.data; BD.type = rec.type; bDownload(); BD = keep; }
+        else if (act === 'pub') { var keepP = BD; BD = rec.data; BD.type = rec.type; BD.draftId = id; bPublish(); BD = keepP; }
         else { saveD(l.filter(function (x) { return x.id !== id; })); render(); toast('پیش‌نویس حذف شد'); }
       });
     });
@@ -588,11 +809,11 @@
       '<div class="aa-field"><label>کلمات کلیدی و هشتگ‌ها (با ویرگول جدا کنید — مثل: طراحی معماری، داوری معماری، مستندسازی پروژه)</label><input value="' + esc(BD.kw) + '" data-k="kw" id="aa-kw"><div id="aa-hash-preview" style="margin-top:8px">' + hashChips(BD.kw) + '</div><p class="aa-note" style="margin:8px 0 0">در متای صفحه اعمال می‌شود و پیش‌نویس کپشن شبکه‌های اجتماعی هم هست.</p></div>' +
       imgField('تصویر OG (پیش‌نمایش اشتراک‌گذاری)', BD.og, 'og') +
       '<div class="aa-field"><label>زبان صفحه</label><select data-k="lang"><option value="fa"' + (BD.lang === 'fa' ? ' selected' : '') + '>فارسی (fa/)</option><option value="en"' + (BD.lang === 'en' ? ' selected' : '') + '>English (en/)</option></select></div>' +
-      '<p class="aa-note">همه‌ی فیلدها در <code>&lt;head&gt;</code> صفحه‌ی خروجی (title, description, keywords, OG, Twitter, canonical, hreflang) اعمال می‌شوند.</p></div>';
+      '<p class="aa-note">همه‌ی فیلدها در <code>&lt;head&gt;</code> صفحه‌ی خروجی (title, description, keywords, OG, Twitter, canonical, hreflang) اعمال می‌شوند.</p></div>' + mediaCardHtml();
   }
   function toolbar(type) {
     var isA = type === 'article';
-    return '<div class="aa-btool"><button class="aa-btn ghost" id="aa-bback" type="button">بازگشت</button><b style="color:var(--white);font-size:14px">' + (isA ? 'ساخت مقاله جدید' : 'ساخت پروژه جدید') + '</b><button class="aa-btn ghost" id="aa-bseo" type="button">منوی سئو ↑↓</button><div style="margin-inline-start:auto;display:flex;gap:10px;flex-wrap:wrap"><button class="aa-btn ghost" id="aa-bdraft" type="button">ذخیره پیش‌نویس</button><button class="aa-btn" id="aa-bdl" type="button">دانلود HTML</button><button class="aa-btn gold" id="aa-bprev" type="button">پیش‌نمایش صفحه</button></div></div>';
+    return '<div class="aa-btool"><button class="aa-btn ghost" id="aa-bback" type="button">بازگشت</button><b style="color:var(--white);font-size:14px">' + (isA ? 'ساخت مقاله جدید' : 'ساخت پروژه جدید') + '</b><button class="aa-btn ghost" id="aa-bseo" type="button">منوی سئو ↑↓</button><div style="margin-inline-start:auto;display:flex;gap:10px;flex-wrap:wrap"><button class="aa-btn ghost" id="aa-bdraft" type="button">ذخیره پیش‌نویس</button><button class="aa-btn" id="aa-bdl" type="button">دانلود HTML</button><button class="aa-btn gold" id="aa-bprev" type="button">پیش‌نمایش صفحه</button>' + (srvReady() ? '<button class="aa-btn" id="aa-bpub" type="button">انتشار روی سرور ↑</button>' : '') + '</div></div>';
   }
   function heroCard(type) {
     var isA = type === 'article';
@@ -695,6 +916,8 @@
     root.querySelector('#aa-bdraft').addEventListener('click', bSaveDraft);
     root.querySelector('#aa-bdl').addEventListener('click', bDownload);
     root.querySelector('#aa-bprev').addEventListener('click', bPreview);
+    var pubBtn = root.querySelector('#aa-bpub'); if (pubBtn) pubBtn.addEventListener('click', bPublish);
+    wireMediaUpload(root);
     try { if (window.gsap && anim) gsap.from(root.children, { y: 14, opacity: 0, duration: .4, stagger: .06, ease: 'power2.out', overwrite: true }); } catch (e) {}
   }
 
@@ -726,6 +949,7 @@
     var rc = root.querySelector('#aa-recent');
     if (!msgs.length) rc.innerHTML = '<div class="aa-empty">' + ico('inbox') + '<br>هنوز پیامی ثبت نشده است.<br>پیام‌های فرم تماس سایت همین‌جا نمایش داده می‌شوند.</div>';
     else msgs.slice(0, 3).forEach(function (m) { rc.appendChild(msgCard(m, false)); });
+    srvStats(root);
   }
   function stat(b, s) { return '<div class="aa-stat"><b>' + b + '</b><span>' + s + '</span></div>'; }
   function swRow(t, d, val, cb) {
@@ -877,6 +1101,7 @@
       row.appendChild(eye); row.appendChild(b);
       host.appendChild(row);
     });
+    srvList(root, 'article');
   }
 
   function vProjects(root) {
@@ -906,6 +1131,7 @@
       row.appendChild(eye); row.appendChild(b);
       host.appendChild(row);
     });
+    srvList(root, 'project');
   }
 
   function fmtDate(iso) {
@@ -927,6 +1153,13 @@
       var del = document.createElement('button');
       del.className = 'aa-mini danger'; del.innerHTML = ico('trash') + 'حذف';
       del.addEventListener('click', function () {
+        if (srvReady() && m.sid) {
+          window.ARNOAPI.del('messages.php?id=' + m.sid).then(function (r2) {
+            toast(r2 && r2.ok ? 'پیام حذف شد' : 'حذف ناموفق');
+            if (r2 && r2.ok) render();
+          });
+          return;
+        }
         var ms = loadM();
         ms = ms.filter(function (x) { return x.date !== m.date; });
         localStorage.setItem(LSM, JSON.stringify(ms));
@@ -937,6 +1170,7 @@
     return c;
   }
   function vMessages(root) {
+    if (srvReady()) { vMessagesServer(root); return; }
     S.msgsSeen = loadM().length; save();
     var msgs = loadM();
     var head = document.createElement('div');
@@ -1009,6 +1243,9 @@
       '<div class="aa-card"><h3>' + ico('gear') + 'کد ورود پنل</h3>' +
       '<div class="aa-row">' + field('کد فعلی (چهاررقمی)', S.pin, 'aa-f-pin') + '<div class="aa-field"><label>&nbsp;</label><button class="aa-btn gold" id="aa-pin-save" type="button" style="width:100%">ذخیره کد</button></div></div>' +
       '</div>' +
+      '<div class="aa-card"><h3>' + ico('gear') + 'اتصال به سرور (بک‌اند PHP)</h3>' +
+      '<div class="aa-row">' + field('آدرس API — مثال: backend/api یا https://arnoarc.com/backend/api', (function () { try { return localStorage.getItem('arno_api_base_v1') || 'backend/api'; } catch (e) { return 'backend/api'; } })(), 'aa-f-api') + '<div class="aa-field"><label>&nbsp;</label><button class="aa-btn gold" id="aa-api-save" type="button" style="width:100%">ذخیره و تست اتصال</button></div></div>' +
+      '<p class="aa-note">وضعیت فعلی: ' + (srvReady() ? '<b style="color:#c6a05f">متصل به سرور</b>' : 'آفلاین (ذخیره در همین مرورگر)') + '. در حالت متصل، پیام‌ها، مقاله‌ها، پروژه‌ها و تنظیمات روی دیتابیس ذخیره می‌شوند.</p></div>' +
       '<div class="aa-card"><h3>' + ico('down') + 'پشتیبان‌گیری تنظیمات</h3>' +
       '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="aa-btn" id="aa-exp" type="button">' + ico('down') + '<span>دانلود فایل پشتیبان</span></button>' +
       '<label class="aa-btn" style="cursor:pointer">' + ico('up') + '<span>بازیابی از فایل</span><input type="file" id="aa-imp" accept=".json" style="display:none"></label></div>' +
@@ -1018,11 +1255,36 @@
       '<button class="aa-btn danger" id="aa-reset" type="button">بازنشانی کامل پنل</button></div>' +
       '<p class="aa-note">بازنشانی کامل، همه‌ی تغییرات را به حالت اولیه برمی‌گرداند.</p></div>' +
       '<div class="aa-card"><h3>' + ico('dash') + 'درباره این نسخه</h3>' +
-      '<p class="aa-note" style="margin:0">پنل مدیریت آرنو — v4.9. تازه‌ها: ساخت مقاله و پروژه با منوی سئو، دانلود HTML و پیش‌نمایش. دسترسی مخفی: ۴ ضربه‌ی سریع روی لوگوی آرنو در بالای سایت. داده‌ها در همین مرورگر ذخیره می‌شوند.</p></div>';
+      '<p class="aa-note" style="margin:0">پنل مدیریت آرنو — v5.0 (بک‌اند PHP). تازه‌ها: انتشار مقاله و پروژه روی سرور با یک کلیک، صندوق پیام روی دیتابیس، آپلود تصویر، همگام‌سازی تنظیمات بین دستگاه‌ها. دسترسی مخفی: ۴ ضربه‌ی سریع روی لوگوی آرنو.</p></div>';
     root.querySelector('#aa-pin-save').addEventListener('click', function () {
       var v = document.getElementById('aa-f-pin').value.trim();
       if (!/^\d{4}$/.test(v)) { toast('کد باید دقیقاً ۴ رقم باشد'); return; }
-      S.pin = v; save(); toast('کد ورود ذخیره شد');
+      S.pin = v; save();
+      toast(srvReady() ? 'کد روی سرور هم ذخیره شد' : 'کد ورود ذخیره شد');
+    });
+    var apiBtn = root.querySelector('#aa-api-save');
+    if (apiBtn) apiBtn.addEventListener('click', function () {
+      var v = document.getElementById('aa-f-api').value.trim().replace(/\/+$/, '');
+      try { localStorage.setItem('arno_api_base_v1', v); } catch (err) { }
+      toast('آدرس ذخیره شد — در حال تست اتصال…');
+      if (window.ARNOAPI) {
+        window.__arnoSrvAuthed = false;
+        window.ARNOAPI.probe(true).then(function (on) {
+          if (!on) { setChip('آفلاین — ذخیره محلی', false); toast('اتصال برقرار نشد — آدرس یا فایل‌های backend را بررسی کنید'); return; }
+          toast('بک‌اند پاسخ می‌دهد ✓ — در حال ورود…');
+          window.ARNOAPI.post('auth.php', { pin: String(S.pin) }).then(function (r) {
+            if (r && r.ok && r.token) {
+              window.__arnoSrvAuthed = true;
+              window.ARNOAPI.tok(r.token);
+              setChip('متصل به سرور', true);
+              render(); toast('متصل به سرور شد ✓');
+            } else {
+              setChip('سرور در دسترس — کد ورود متفاوت است', false);
+              toast('بک‌اند پاسخ داد اما کد ورود با کد سرور یکی نبود');
+            }
+          });
+        });
+      }
     });
     root.querySelector('#aa-exp').addEventListener('click', function () {
       var a = document.createElement('a');

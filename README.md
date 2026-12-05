@@ -28,3 +28,10 @@ v4.9 — بهبودهای موبایل (منوی همبرگری جدید با ت
 v4.8 — پنل ادمین (ساخت مقاله/پروژه با سئو)، نوار ناوبری موبایل، رفع اسکرول پنل (Lenis)
 v4.7 — پنل ادمین (۴ ضربه روی لوگو)، بهبود alt تصاویر
 v4.4–v4.6 — اصلاحات آکادمی، مقالات، تماس، منوی فارسی
+
+## v5.0 — PHP Backend (`/backend`)
+Pure-PHP backend for cPanel shared hosting (no Composer, no packages): contact-form
+inbox, PIN auth with HMAC tokens, articles/projects published to MySQL and served
+live via `backend/view.php`, image uploads, admin-settings sync, dashboard stats,
+rate limiting and HTML sanitization. Frontend auto-detects the backend and falls
+back to the previous offline behavior when unreachable. Setup: `backend/README-FA.md`.

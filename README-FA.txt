@@ -1,4 +1,19 @@
-ARNO WEBSITE — v4.9 RELEASE NOTES (English quick view)
+ARNO WEBSITE — v5.0 (PHP BACKEND EDITION)
+==========================================
+- Full PHP backend in /backend for shared Linux hosting (cPanel, no packages):
+  contact form -> MySQL inbox, admin login (PIN) -> HMAC token, articles &
+  projects publish to server (live pages via backend/view.php), image uploads,
+  settings sync across devices, dashboard stats, rate limiting, sanitization,
+  CORS. 9 API endpoints + schema.sql for phpMyAdmin (tables also auto-install).
+- Frontend connects automatically: contact form posts to API when reachable,
+  otherwise falls back to local storage (v4.9 behavior). Published server
+  content is injected into Insights/Projects listings automatically.
+- Admin panel (4 taps on logo): server status chip, server inbox, publish
+  buttons, media upload, API address field. Offline mode still works 100%.
+- Setup guide (Persian): backend/README-FA.md — 7 steps + phpMyAdmin manual
+  data entry examples + troubleshooting.
+
+ARNO WEBSITE — v4.9 RELEASE NOTES (previous round, English quick view)
 =======================================================
 
 SITE (fa/en, 82 pages + language gate)

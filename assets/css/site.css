@@ -830,3 +830,22 @@ html[lang=fa] .contact-list .c-desc{font-size:11.8px;line-height:1.9}
 .acad-mini span{display:block;font-size:12px;color:#9a968d;margin-top:3px;line-height:1.8}
 html[lang=fa] .acad-mini span{font-size:11.5px;line-height:2}
 @media(max-width:760px){.acad-mini li{padding:11px 12px;gap:12px}.acad-mini i{width:38px;height:38px;border-radius:9px}.acad-mini b{font-size:12.5px}.acad-mini span{font-size:11px}}
+
+
+/* ============================================================
+   v5.0 — admin panel: server chip, server lists, media uploads
+   ============================================================ */
+.aa-api-chip{display:inline-flex;align-items:center;gap:8px;font-size:11px;color:#8f8b83;border:1px solid var(--line);border-radius:999px;padding:7px 14px;white-space:nowrap}
+.aa-api-chip::before{content:'';width:7px;height:7px;border-radius:50%;background:#6b675f;flex:none}
+.aa-api-chip.on{color:#e2c381;border-color:rgba(198,160,95,.5)}
+.aa-api-chip.on::before{background:var(--gold2);box-shadow:0 0 8px rgba(226,195,129,.8)}
+.aa-srv-list{display:grid;gap:8px;margin-top:10px}
+.aa-srv-row{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:rgba(198,160,95,.04)}
+.aa-srv-row b{color:#ece7dd;font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;text-align:start}
+.aa-srv-row span{color:#8f8b83;font-size:11px;flex:none}
+.aa-srv-row .aa-mini{text-decoration:none;flex:none}
+.aa-up-list{display:grid;gap:6px;margin-top:10px}
+.aa-up-row{font-size:11px;color:#a5a19a;border:1px dashed rgba(198,160,95,.3);border-radius:8px;padding:7px 10px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aa-up-row a{color:#e2c381;text-decoration:none}
+#aa-up{width:100%;font-size:12px;color:#cfc9c0;padding:8px 0}
+@media(max-width:760px){.aa-api-chip{display:none}}

@@ -1,5 +1,5 @@
 /* ============================================================
-   ARNO ENGINEERS GROUP — v4.9 LUXURY MOTION ENGINE
+   ARNO ENGINEERS GROUP — v5.0 LUXURY MOTION ENGINE + PHP BACKEND LINK
    GSAP 3.12 + ScrollTrigger + Lenis smooth scroll
    - All assets local, no CDN
    - Full fallback chain: GSAP → CSS transitions → no-JS visible
@@ -38,6 +38,78 @@
     }
   };
   var T = TXT[lang];
+
+  /* ---------- v5.0 API client (PHP backend on shared hosting) ---------- */
+  var API = (function () {
+    var LS_BASE = 'arno_api_base_v1', LS_TOK = 'arno_api_token_v1';
+    var state = { base: '', online: false, token: '', probed: false, promise: null };
+    function rootPath() {
+      /* site root even when page lives in /fa/, /en/ or /backend/ (and on project pages like /arno-web/) */
+      var p = location.pathname.replace(/[^/]*$/, '');
+      p = p.replace(/\/(fa|en|backend)\/?$/, '/');
+      return p.charAt(0) === '/' ? p : '/' + p;
+    }
+    function base() {
+      if (state.base) return state.base;
+      var meta = document.querySelector('meta[name="arno-api"]');
+      var saved = '';
+      try { saved = localStorage.getItem(LS_BASE) || ''; } catch (e) { }
+      var b = saved || (meta && meta.getAttribute('content')) || '';
+      if (!b) b = rootPath() + 'backend/api';
+      else if (!/^https?:\/\//i.test(b) && b.charAt(0) !== '/') b = rootPath() + b.replace(/\/+$/, '');
+      state.base = b.replace(/\/+$/, '');
+      return state.base;
+    }
+    function req(path, opts, timeout) {
+      opts = opts || {};
+      opts.headers = opts.headers || {};
+      if (state.token) opts.headers['Authorization'] = 'Bearer ' + state.token;
+      var done = false;
+      return new Promise(function (resolve) {
+        var timer = setTimeout(function () {
+          if (!done) { done = true; resolve({ ok: false, error: 'timeout', offline: true }); }
+        }, timeout || 6000);
+        fetch(base() + '/' + path, opts).then(function (r) {
+          return r.json();
+        }).then(function (j) {
+          if (done) return; done = true; clearTimeout(timer);
+          resolve(j && typeof j === 'object' ? j : { ok: false, error: 'bad_json' });
+        }).catch(function (err) {
+          if (done) return; done = true; clearTimeout(timer);
+          resolve({ ok: false, error: 'network', offline: true, message: String(err && err.message || err) });
+        });
+      });
+    }
+    function probe(force) {
+      if (force) { state.probed = false; state.online = false; state.promise = null; state.base = ''; }
+      if (state.promise) return state.promise;
+      state.promise = req('ping.php', { cache: 'no-store' }, 3500).then(function (res) {
+        state.online = !!(res && res.ok);
+        state.probed = true;
+        return state.online;
+      });
+      return state.promise;
+    }
+    function tok(t) {
+      if (t === undefined) return state.token;
+      state.token = t || '';
+      try { if (state.token) localStorage.setItem(LS_TOK, state.token); else localStorage.removeItem(LS_TOK); } catch (e) { }
+    }
+    function get(path) { return req(path, { cache: 'no-store' }); }
+    function post(path, body) { return req(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }); }
+    function put(path, body) { return req(path, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }); }
+    function del(path) { return req(path, { method: 'DELETE' }); }
+    function abs(u) { try { return new URL(u, location.href).href; } catch (e) { return u; } }
+    return {
+      probe: probe, base: base, tok: tok, abs: abs,
+      get: get, post: post, put: put, del: del,
+      isOnline: function () { return state.online; },
+      sendContact: function (rec) { return post('contact.php', rec); },
+      getArticles: function (lg) { return get('articles.php?limit=12' + (lg ? '&lang=' + lg : '')); },
+      getProjects: function (lg) { return get('projects.php?limit=12' + (lg ? '&lang=' + lg : '')); }
+    };
+  })();
+  window.ARNOAPI = API;
 
   var hasGsap = !!(window.gsap && window.ScrollTrigger);
   if (!hasGsap) docEl.classList.add('no-gsap');
@@ -551,37 +623,30 @@
           if (anim) gsap.fromTo(msg, { x: -7 }, { x: 0, duration: .5, ease: 'elastic.out(1, .35)' });
           return;
         }
-        // demo submit
+        /* v5.0: real submit → PHP backend (graceful offline fallback to local inbox) */
         f.dataset.busy = '1';
         var span = btn ? btn.querySelector('span') : null;
         var oldLabel = span ? span.textContent : '';
         if (btn) { btn.disabled = true; if (span) span.textContent = T.sending; }
-        setTimeout(function () {
-          delete f.dataset.busy;
-          if (btn) { btn.disabled = false; if (span) span.textContent = oldLabel; }
-          /* admin inbox: keep every submission for the ARNO admin panel */
-          try {
-            var inputs = $$('input,select,textarea', f);
-            var rec = {
-              date: new Date().toISOString(),
-              lang: lang,
-              page: (location.pathname.split('/').pop() || 'contact.html'),
-              name: inputs[0] ? inputs[0].value.trim() : '',
-              phone: inputs[1] ? inputs[1].value.trim() : '',
-              type: sel ? sel.value.trim() : '',
-              message: ($$('textarea', f)[0] ? $$('textarea', f)[0].value.trim() : '')
-            };
-            var box = JSON.parse(localStorage.getItem('arno_admin_msgs_v1') || '[]');
-            box.unshift(rec);
-            localStorage.setItem('arno_admin_msgs_v1', JSON.stringify(box.slice(0, 200)));
-          } catch (err) { }
-          var okBox = document.createElement('div');
-          okBox.className = 'form-success';
-          okBox.innerHTML =
-            '<svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="none" stroke="#c6a05f" stroke-width="1.4"/><path fill="none" stroke="#e2c381" stroke-width="2" stroke-linecap="round" d="M15 27l8 8 15-17"/></svg>' +
-            '<h3></h3><p></p>';
-          okBox.querySelector('h3').textContent = T.okTitle;
-          okBox.querySelector('p').textContent = T.okBody;
+        var inputs = $$('input,select,textarea', f);
+        var rec = {
+          date: new Date().toISOString(),
+          lang: lang,
+          page: (location.pathname.split('/').pop() || 'contact.html'),
+          name: inputs[0] ? inputs[0].value.trim() : '',
+          phone: inputs[1] ? inputs[1].value.trim() : '',
+          type: sel ? sel.value.trim() : '',
+          message: ($$('textarea', f)[0] ? $$('textarea', f)[0].value.trim() : ''),
+          website: ''
+        };
+        var okBox = document.createElement('div');
+        okBox.className = 'form-success';
+        okBox.innerHTML =
+          '<svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="none" stroke="#c6a05f" stroke-width="1.4"/><path fill="none" stroke="#e2c381" stroke-width="2" stroke-linecap="round" d="M15 27l8 8 15-17"/></svg>' +
+          '<h3></h3><p></p>';
+        okBox.querySelector('h3').textContent = T.okTitle;
+        okBox.querySelector('p').textContent = T.okBody;
+        var showOk = function () {
           f.appendChild(okBox);
           requestAnimationFrame(function () {
             okBox.classList.add('show');
@@ -601,7 +666,27 @@
             f.reset();
             if (sel) { sel.classList.remove('filled', 'invalid'); }
           }, 4200);
-        }, 900);
+        };
+        var storeLocal = function () {
+          /* admin inbox fallback: keep submission in this browser when server is unreachable */
+          try {
+            var box = JSON.parse(localStorage.getItem('arno_admin_msgs_v1') || '[]');
+            box.unshift({ date: rec.date, lang: rec.lang, page: rec.page, name: rec.name, phone: rec.phone, type: rec.type, message: rec.message });
+            localStorage.setItem('arno_admin_msgs_v1', JSON.stringify(box.slice(0, 200)));
+          } catch (err) { }
+        };
+        var finish = function (onServer) {
+          delete f.dataset.busy;
+          if (btn) { btn.disabled = false; if (span) span.textContent = oldLabel; }
+          if (!onServer) storeLocal();
+          showOk();
+        };
+        API.probe().then(function (online) {
+          if (!online) { setTimeout(function () { finish(false); }, 450); return; }
+          API.sendContact(rec).then(function (res) {
+            setTimeout(function () { finish(!!(res && res.ok)); }, 350);
+          });
+        });
       });
     });
   }
@@ -965,6 +1050,66 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && opened) closeSheet(); });
   }
 
+
+  /* ---------- v5.0: server-published articles/projects on listing pages ---------- */
+  function projectCat(s) {
+    s = String(s || '');
+    if (/اجرا|construction/i.test(s)) return 'construction';
+    if (/توسعه|development/i.test(s)) return 'development';
+    if (/بازسازی|renovation/i.test(s)) return 'renovation';
+    return 'architecture';
+  }
+  function setupApiLists() {
+    var grid = $('.article-grid'), pg = $('.projects-grid');
+    if (!grid && !pg) return;
+    API.probe().then(function (online) {
+      if (!online) return;
+      if (grid) {
+        API.getArticles(lang).then(function (res) {
+          if (!res || !res.ok || !res.data || !res.data.length) return;
+          res.data.forEach(function (a) {
+            var card = document.createElement('a');
+            card.className = 'article-card reveal visible';
+            card.setAttribute('href', API.abs(a.view_url));
+            var img = document.createElement('img');
+            img.loading = 'lazy'; img.decoding = 'async';
+            img.setAttribute('src', a.cover || '../assets/images/article-01.webp');
+            img.setAttribute('alt', (lang === 'fa' ? 'تصویر مقاله: ' : 'Article image — ') + a.title);
+            var copy = document.createElement('div'); copy.className = 'copy';
+            var sm = document.createElement('small'); sm.textContent = lang === 'fa' ? 'تازه‌های آرنو' : 'ARNO Insights';
+            var h3 = document.createElement('h3'); h3.textContent = a.title;
+            var p = document.createElement('p'); p.textContent = (a.excerpt || '') + ' …';
+            copy.appendChild(sm); copy.appendChild(h3); copy.appendChild(p);
+            card.appendChild(img); card.appendChild(copy);
+            grid.insertBefore(card, grid.firstChild);
+          });
+        });
+      }
+      if (pg) {
+        API.getProjects(lang).then(function (res) {
+          if (!res || !res.ok || !res.data || !res.data.length) return;
+          res.data.forEach(function (a) {
+            var card = document.createElement('a');
+            card.className = 'project-card';
+            card.setAttribute('data-category', projectCat(a.excerpt));
+            card.setAttribute('href', API.abs(a.view_url));
+            var img = document.createElement('img');
+            img.loading = 'lazy'; img.decoding = 'async';
+            img.setAttribute('src', a.cover || '../assets/images/villa.webp');
+            img.setAttribute('alt', (lang === 'fa' ? 'تصویر پروژه آرنو — ' : 'ARNO project image — ') + a.title);
+            var copy = document.createElement('div'); copy.className = 'project-copy';
+            var h3 = document.createElement('h3'); h3.textContent = a.title;
+            var sp = document.createElement('span'); sp.textContent = a.excerpt || '';
+            var ar = document.createElement('b'); ar.className = 'arrow'; ar.textContent = '↗';
+            copy.appendChild(h3); copy.appendChild(sp); copy.appendChild(ar);
+            card.appendChild(img); card.appendChild(copy);
+            pg.insertBefore(card, pg.firstChild);
+          });
+        });
+      }
+    });
+  }
+
   try {
     primeHeroStates();
     if (anim) {
@@ -980,6 +1125,7 @@
     setupInsightsToggle();
     setupFilters();
     setupForms();
+    setupApiLists();
     setupMega();
     setupDock();
     setupPageExit();
