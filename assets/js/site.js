@@ -240,10 +240,13 @@
   }
 
   function setupReveals() {
+    /* v4.12 speed pass: sections start animating the moment they enter the
+       viewport (top 97%) with short durations — no more "black gap" while
+       scrolling; content is already fading in as the section appears. */
     $$('.reveal').forEach(function (el) {
-      gsap.fromTo(el, { y: 34, opacity: 0 }, {
-        y: 0, opacity: 1, duration: 1, ease: 'power3.out',
-        scrollTrigger: { trigger: el, start: 'top 88%', once: true },
+      gsap.fromTo(el, { y: 18, opacity: 0 }, {
+        y: 0, opacity: 1, duration: .55, ease: 'power2.out',
+        scrollTrigger: { trigger: el, start: 'top 97%', once: true },
         onComplete: function () { el.classList.add('visible'); gsap.set(el, { clearProps: 'all' }); }
       });
     });
@@ -251,16 +254,16 @@
       var from = rtl ? 'inset(0px 0px 0px 100%)' : 'inset(0px 100% 0px 0px)';
       el.classList.add('visible'); // lock final CSS state first — image can never fall back to hidden
       gsap.fromTo(el, { clipPath: from }, {
-        clipPath: 'inset(0px 0% 0px 0%)', duration: 1.15, ease: 'power3.inOut',
-        scrollTrigger: { trigger: el, start: 'top 86%', once: true, toggleActions: 'play none none none' },
+        clipPath: 'inset(0px 0% 0px 0%)', duration: .8, ease: 'power2.out',
+        scrollTrigger: { trigger: el, start: 'top 96%', once: true, toggleActions: 'play none none none' },
         onComplete: function () { gsap.set(el, { clearProps: 'clipPath' }); }
       });
     });
     $$('.stagger').forEach(function (grid) {
       var kids = Array.prototype.slice.call(grid.children);
-      gsap.fromTo(kids, { y: 26, opacity: 0 }, {
-        y: 0, opacity: 1, duration: .85, ease: 'power3.out', stagger: .07,
-        scrollTrigger: { trigger: grid, start: 'top 88%', once: true },
+      gsap.fromTo(kids, { y: 16, opacity: 0 }, {
+        y: 0, opacity: 1, duration: .5, ease: 'power2.out', stagger: .045,
+        scrollTrigger: { trigger: grid, start: 'top 97%', once: true },
         onComplete: function () {
           grid.classList.add('visible');
           kids.forEach(function (k) { gsap.set(k, { clearProps: 'all' }); });
@@ -941,7 +944,7 @@
         .to(pre, { yPercent: -100, duration: .62, ease: 'power4.inOut' }, '-=.1');
     };
     window.addEventListener('load', function () { pageLoaded = true; maybeOut(); });
-    setTimeout(function () { pageLoaded = true; maybeOut(); }, 1800); // safety — never stuck
+    setTimeout(function () { pageLoaded = true; maybeOut(); }, 1400); // safety — never stuck (v4.12: faster boot)
     gsap.timeline({ onComplete: function () { introDone = true; maybeOut(); } })
       .to(logo, { opacity: .95, scale: 1, duration: .5, ease: 'power2.out' })
       .fromTo(line, { scaleX: 0, transformOrigin: '50% 50%' }, { scaleX: 1, duration: .62, ease: 'power2.inOut' }, '-=.18');
