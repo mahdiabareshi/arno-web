@@ -77,9 +77,11 @@ if (!$ok) arno_fail(500, 'move_failed', 'ذخیره‌ی فایل در پوشه�
 $file = $relDir . '/' . $name;
 $st = $pdo->prepare('INSERT INTO arno_media (file, orig, mime, size, created_at) VALUES (?, ?, ?, ?, ?)');
 $st->execute(array($file, (string)$f['name'], $mime, (int)$f['size'], arno_now()));
+$newId = (int)$pdo->lastInsertId();
 
 $base = arno_base_url();
 arno_ok(array(
+    'id' => $newId,
     'file' => $file,
     'url'  => $base . '/uploads/' . $file,
     'mime' => $mime,

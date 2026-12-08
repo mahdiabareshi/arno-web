@@ -63,6 +63,7 @@
       footerNote: '',
       seo: {},
       texts: {},
+      images: {},
       hidden: { articles: [], projects: [], nav: [] },
       msgsSeen: 0
     };
@@ -164,6 +165,18 @@
       if (el) el.innerHTML = map[key];
     });
   }
+  function applyImages() {
+    var map = S.images[pageKey];
+    if (!map) return;
+    var cands = null;
+    Object.keys(map).forEach(function (key) {
+      if (key.indexOf('img||') !== 0) return;
+      var idx = parseInt(key.slice(5) || '0', 10);
+      if (!cands) cands = collectEditables().filter(function (c) { return c.type === 'img'; });
+      var c = cands[idx];
+      if (c && c.el) { c.el.setAttribute('src', map[key]); c.el.setAttribute('data-aa-target', c.asset || ''); }
+    });
+  }
 
   /* ---------------- editable registry (live edit) ---------------- */
   var EDITABLES = [
@@ -175,6 +188,23 @@
     ['.cta p', 'متن بخش دعوت', false],
     ['.footer-bottom span:last-child', 'یادداشت پاورقی', false]
   ];
+  /* ---------------- v4.15: image editing (every image gets a button) ---------------- */
+  var IMG_EDIT_SEL = 'main img, .page-hero .bg img, .hero-bg img, .quote-image img, .about-media img, .image-frame img, .article-grid img, .article-list img, .projects-grid img, .services-grid img, .gallery img, .gallery-grid img, .split img, .media-wrap img, .frame-wrap img';
+  function imgLabel(el) {
+    var a = (el.getAttribute('alt') || '').trim();
+    if (a) return a.length > 42 ? a.slice(0, 42) + '…' : a;
+    var s = (el.getAttribute('src') || '').split('/').pop();
+    return s || 'تصویر';
+  }
+  function resolveAsset(el) {
+    var raw = el.getAttribute('src') || '';
+    if (!raw || raw.indexOf('data:') === 0) return null;
+    try {
+      var u = new URL(raw, location.href);
+      var m = decodeURIComponent(u.pathname).match(/assets\/images\/[A-Za-z0-9._\-]+\.(?:webp|jpg|jpeg|png)$/);
+      return m ? m[0] : null;
+    } catch (e) { return null; }
+  }
   function collectEditables() {
     var out = [];
     EDITABLES.forEach(function (d) {
@@ -182,6 +212,11 @@
         if (!el || el.closest('.aa-panel') || el.closest('.aa-lock')) return;
         out.push({ el: el, key: d[0] + '||' + i, label: d[1] + ($$(d[0]).length > 1 ? ' ' + toFa(i + 1) : ''), rich: d[2] });
       });
+    });
+    $$(IMG_EDIT_SEL).forEach(function (el, i) {
+      if (!el || el.closest('.aa-panel') || el.closest('.aa-lock')) return;
+      if (el.closest('.header, .mobile-menu, .footer, .preloader, .cursor, .aa-lock, .aa-panel, .aa-editbar, .aa-pop, .lb, .dock-sheet')) return;
+      out.push({ el: el, type: 'img', key: 'img||' + i, label: 'تصویر: ' + imgLabel(el), asset: resolveAsset(el) });
     });
     return out;
   }
@@ -214,6 +249,136 @@
   }
   var pop = null;
   function closePop() { if (pop) { pop.remove(); pop = null; } }
+
+  /* ---------------- v4.15: media picker popup (files library + drag-drop) ---------------- */
+  function openMediaPop(c) {
+    var img = c.el;
+    pop = document.createElement('div');
+    pop.className = 'aa-pop aa-pop-media';
+    pop.setAttribute('data-lenis-prevent', '');
+    pop.innerHTML =
+      '<div class="aa-pop-t"><b>' + esc(c.label) + '</b><button class="aa-mini" type="button">بستن</button></div>' +
+      '<div class="aa-media-cur"><img src="' + esc(img.getAttribute('src') || '') + '" alt=""></div>' +
+      (c.asset ? '<div class="aa-media-path">' + esc(c.asset) + '</div>' : '<div class="aa-media-path">override محلی فعال است</div>') +
+      '<div class="aa-drop"><span>فایل تصویر را اینجا رها کنید یا</span><button class="aa-btn gold" type="button">انتخاب فایل…</button><input type="file" accept="image/*" hidden></div>' +
+      '<div class="aa-media-lib"><div class="aa-media-h">کتابخانه فایل‌ها' + (srvReady() ? '' : ' — <b>حالت آفلاین:</b> تصویر فقط در همین مرورگر جایگزین می‌شود') + '</div><div class="aa-media-grid"></div></div>' +
+      '<div class="aa-media-note">نسخه‌ی اصلی هر تصویر، بار اول در <b>assets/images/_backup</b> نگه داشته می‌شود تا قابل بازگشت باشد.</div>';
+    document.body.appendChild(pop);
+    var r = img.getBoundingClientRect();
+    pop.style.top = Math.min(Math.max(r.bottom + window.scrollY + 10, 16), Math.max(16, document.body.scrollHeight - 480)) + 'px';
+    pop.style.insetInlineStart = '';
+    pop.style.insetInlineEnd = '20px';
+    pop.querySelector('.aa-pop-t button').addEventListener('click', closePop);
+    var drop = pop.querySelector('.aa-drop');
+    var input = pop.querySelector('input[type=file]');
+    pop.querySelector('.aa-drop .aa-btn').addEventListener('click', function () { input.click(); });
+    input.addEventListener('change', function () { if (input.files && input.files[0]) handlePickedFile(input.files[0], c); });
+    ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+    ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
+    drop.addEventListener('drop', function (e) {
+      var dt = e.dataTransfer && e.dataTransfer.files;
+      if (dt && dt.length) handlePickedFile(dt[0], c);
+    });
+    if (srvReady()) fillMediaGrid(c);
+    else pop.querySelector('.aa-media-grid').innerHTML = '<div class="aa-media-loading">حالت آفلاین — از دکمه «انتخاب فایل» استفاده کنید.</div>';
+  }
+  function fillMediaGrid(c) {
+    var grid = pop && pop.querySelector('.aa-media-grid');
+    if (!grid) return;
+    grid.innerHTML = '<div class="aa-media-loading">در حال خواندن کتابخانه…</div>';
+    window.ARNOAPI.get('upload.php').then(function (res) {
+      if (!pop || !grid.parentNode) return;
+      grid.innerHTML = '';
+      var items = (res && res.ok && res.data) ? res.data : [];
+      if (!items.length) { grid.innerHTML = '<div class="aa-media-loading">کتابخانه خالی است — یک فایل انتخاب یا رها کنید.</div>'; return; }
+      items.slice(0, 60).forEach(function (m) {
+        var t = document.createElement('button');
+        t.type = 'button'; t.className = 'aa-mtile';
+        t.innerHTML = '<img src="' + esc(m.url) + '" alt=""><span>' + esc(m.file || '') + '</span>';
+        t.addEventListener('click', function () { applyServerMedia(c, m); });
+        grid.appendChild(t);
+      });
+    }).catch(function () {
+      if (pop) pop.querySelector('.aa-media-grid').innerHTML = '<div class="aa-media-loading">خواندن کتابخانه ناموفق بود.</div>';
+    });
+  }
+  function applyServerMedia(c, m) {
+    toast('در حال جایگزینی تصویر…');
+    window.ARNOAPI.post('apply-image.php', { target: c.asset, media_id: m.id }).then(function (res) {
+      if (res && res.ok) {
+        var url = (res.data && res.data.url) || (m.url + '?v=' + Date.now());
+        swapImgsOnPage(c.asset, url);
+        toast('تصویر جایگزین شد ✓' + ((res.data && res.data.backup) ? ' — نسخه اصلی در _backup ذخیره شد' : ''));
+        closePop();
+      } else {
+        toast('جایگزینی ناموفق: ' + ((res && res.message) || 'خطای سرور'));
+      }
+    }).catch(function () { toast('جایگزینی ناموفق — شبکه را بررسی کنید'); });
+  }
+  function swapImgsOnPage(asset, url) {
+    if (!asset) return;
+    $$('img').forEach(function (im) {
+      if (resolveAsset(im) === asset) im.setAttribute('src', url);
+    });
+    $$('source').forEach(function (s) {
+      var ss = s.getAttribute('srcset') || '';
+      var mm = ss.split(' ')[0].replace(/^\.\.\//, '').match(/assets\/images\/[A-Za-z0-9._\-]+$/);
+      if (mm && mm[0] === asset) s.setAttribute('srcset', url);
+    });
+  }
+  function handlePickedFile(file, c) {
+    if (!file || !/^image\//.test(file.type)) { toast('فقط فایل تصویر مجاز است'); return; }
+    if (file.size > 8 * 1024 * 1024) { toast('حجم فایل بیش از ۸ مگابایت است'); return; }
+    toast('در حال آماده‌سازی تصویر…');
+    compressToWebp(file, function (blob, dataUrl) {
+      if (srvReady() && c.asset) {
+        var fd = new FormData();
+        fd.append('file', blob, 'pick_' + Date.now() + '.webp');
+        fetch((window.ARNOAPI.base() || 'backend/api') + '/upload.php', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + (window.ARNOAPI.tok() || '') },
+          body: fd
+        }).then(function (r) { return r.json(); }).then(function (res) {
+          if (res && res.ok && res.data && res.data.id) {
+            applyServerMedia(c, { id: res.data.id, url: res.data.url, file: res.data.file });
+          } else {
+            toast('آپلود ناموفق: ' + ((res && res.message) || 'خطای سرور'));
+          }
+        }).catch(function () { toast('آپلود ناموفق — شبکه را بررسی کنید'); });
+      } else {
+        if (c.el) {
+          c.el.setAttribute('src', dataUrl);
+          c.el.setAttribute('data-aa-target', c.asset || '');
+          if (c.asset) $$('img').forEach(function (im) { if (im !== c.el && resolveAsset(im) === c.asset) im.setAttribute('src', dataUrl); });
+        }
+        S.images[pageKey] = S.images[pageKey] || {};
+        S.images[pageKey][c.key] = dataUrl;
+        save();
+        toast('تصویر جایگزین شد (ذخیره محلی) ✓');
+        closePop();
+      }
+    });
+  }
+  function compressToWebp(file, cb) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      var im = new Image();
+      im.onload = function () {
+        try {
+          var MAX = 2000, w = im.naturalWidth, h = im.naturalHeight, sc = Math.min(1, MAX / Math.max(w, h));
+          var cv = document.createElement('canvas');
+          cv.width = Math.round(w * sc); cv.height = Math.round(h * sc);
+          cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+          var dataUrl = cv.toDataURL('image/webp', 0.86);
+          if (cv.toBlob) cv.toBlob(function (blob) { cb(blob || file, dataUrl); }, 'image/webp', 0.86);
+          else cb(file, dataUrl);
+        } catch (e) { cb(file, fr.result); }
+      };
+      im.onerror = function () { cb(file, fr.result); };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  }
   function onEditClick(e) {
     var el = e.target.closest && e.target.closest('[data-aa-edit]');
     if (!el || pop && pop.contains(e.target)) return;
@@ -222,6 +387,7 @@
     var cands = collectEditables();
     var c = cands[+el.getAttribute('data-aa-edit')];
     if (!c) return;
+    if (c.type === 'img') { openMediaPop(c); return; }
     pop = document.createElement('div');
     pop.className = 'aa-pop';
     pop.innerHTML = '<div class="aa-pop-t"><b>' + esc(c.label) + '</b><button class="aa-mini" type="button">بستن</button></div>' +
@@ -249,6 +415,46 @@
     pop.style.insetInlineStart = '';
     pop.style.insetInlineEnd = '24px';
     ta.focus();
+  }
+
+  /* ---------------- v4.15: files / media library section ---------------- */
+  function vFiles(v) {
+    if (!srvReady()) {
+      v.innerHTML = '<div class="aa-card"><h3>کتابخانه فایل‌ها</h3><p class="aa-sub">در حالت آفلاین، کتابخانه‌ی سرور در دسترس نیست. روی هاست (cPanel) که بک‌اند فعال است، همه‌ی فایل‌های آپلودشده اینجا دیده می‌شوند.<br><br>برای جایگزینی تصویر هر صفحه: <b>ویرایش زنده صفحه</b> → کلیک روی تصویر → انتخاب یا رهاکردن فایل.</p></div>';
+      return;
+    }
+    v.innerHTML = '<div class="aa-card"><div class="aa-toolbar"><h3>فایل‌ها و تصاویر آپلودشده</h3><button class="aa-btn gold" type="button" id="aa-files-up">آپلود فایل جدید</button><input type="file" accept="image/*" id="aa-files-input" hidden></div>' +
+      '<p class="aa-sub">برای جایگزینی یک تصویر در صفحات: «ویرایش زنده صفحه» → کلیک روی تصویر → انتخاب فایل از کتابخانه یا رهاکردن فایل جدید.</p>' +
+      '<div class="aa-files-grid" id="aa-files-grid"><div class="aa-media-loading">در حال خواندن…</div></div></div>';
+    var input = v.querySelector('#aa-files-input');
+    v.querySelector('#aa-files-up').addEventListener('click', function () { input.click(); });
+    input.addEventListener('change', function () {
+      if (!input.files || !input.files[0]) return;
+      var fd = new FormData();
+      fd.append('file', input.files[0]);
+      toast('در حال آپلود…');
+      fetch((window.ARNOAPI.base() || 'backend/api') + '/upload.php', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + (window.ARNOAPI.tok() || '') },
+        body: fd
+      }).then(function (r) { return r.json(); }).then(function (res) {
+        if (res && res.ok) { toast('فایل آپلود شد ✓'); render(); }
+        else toast('آپلود ناموفق: ' + ((res && res.message) || 'خطای سرور'));
+      }).catch(function () { toast('آپلود ناموفق — شبکه را بررسی کنید'); });
+    });
+    var grid = v.querySelector('#aa-files-grid');
+    window.ARNOAPI.get('upload.php').then(function (res) {
+      var items = (res && res.ok && res.data) ? res.data : [];
+      if (!items.length) { grid.innerHTML = '<p class="aa-sub">هنوز فایلی آپلود نشده است.</p>'; return; }
+      grid.innerHTML = '';
+      items.forEach(function (m) {
+        var d = document.createElement('div');
+        d.className = 'aa-ftile';
+        d.innerHTML = '<a href="' + esc(m.url) + '" target="_blank" rel="noopener"><img src="' + esc(m.url) + '" alt="" loading="lazy"></a>' +
+          '<b>' + esc(m.file || '') + '</b><span>' + toFa(Math.round((m.size || 0) / 1024)) + ' کیلوبایت</span>';
+        grid.appendChild(d);
+      });
+    }).catch(function () { grid.innerHTML = '<p class="aa-sub">خواندن کتابخانه ناموفق بود.</p>'; });
   }
 
   /* ---------------- lock screen ---------------- */
@@ -336,10 +542,11 @@
     ['articles', 'مقالات', 'book'],
     ['projects', 'پروژه‌ها', 'layers'],
     ['messages', 'پیام‌ها', 'inbox'],
+    ['files', 'فایل‌ها', 'layers'],
     ['appearance', 'ظاهر و تم', 'palette'],
     ['settings', 'تنظیمات', 'gear']
   ];
-  var VIEW_TITLES = { dash: 'داشبورد', content: 'محتوای سایت', pages: 'مدیریت صفحات', articles: 'مدیریت مقالات', projects: 'مدیریت پروژه‌ها', messages: 'پیام‌های دریافتی', appearance: 'ظاهر و تم', settings: 'تنظیمات', articleNew: 'ساخت مقاله جدید', projectNew: 'ساخت پروژه جدید' };
+  var VIEW_TITLES = { dash: 'داشبورد', content: 'محتوای سایت', pages: 'مدیریت صفحات', articles: 'مدیریت مقالات', projects: 'مدیریت پروژه‌ها', messages: 'پیام‌های دریافتی', files: 'فایل‌ها و تصاویر', appearance: 'ظاهر و تم', settings: 'تنظیمات', articleNew: 'ساخت مقاله جدید', projectNew: 'ساخت پروژه جدید' };
 
   function logoSrc() {
     var l = $('.header .logo img, .logo img');
@@ -413,6 +620,7 @@
     else if (view === 'articles') vArticles(v);
     else if (view === 'projects') vProjects(v);
     else if (view === 'messages') vMessages(v);
+    else if (view === 'files') vFiles(v);
     else if (view === 'appearance') vAppearance(v);
     else if (view === 'settings') vSettings(v);
     else if (view === 'articleNew') vBuilder(v, 'article');
@@ -1315,7 +1523,7 @@
   }
 
   /* ---------------- public api ---------------- */
-  function applyAll() { applyTheme(); applySite(); applySeo(); applyHidden(); applyTexts(); }
+  function applyAll() { applyTheme(); applySite(); applySeo(); applyHidden(); applyTexts(); applyImages(); }
   window.__arnoOpenAdmin = function (ev) {
     if (ev && ev.clientX != null) {
       var r = document.createElement('div');
