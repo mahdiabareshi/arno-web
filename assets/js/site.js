@@ -1113,7 +1113,7 @@
             card.setAttribute('href', API.abs(a.view_url));
             var img = document.createElement('img');
             img.loading = 'lazy'; img.decoding = 'async';
-            img.setAttribute('src', a.cover || '../assets/images/article-01.webp');
+            img.setAttribute('src', a.cover || '../assets/images/article-01.webp?v=417');
             img.setAttribute('alt', (lang === 'fa' ? 'تصویر مقاله: ' : 'Article image — ') + a.title);
             var copy = document.createElement('div'); copy.className = 'copy';
             var sm = document.createElement('small'); sm.textContent = lang === 'fa' ? 'تازه‌های آرنو' : 'ARNO Insights';
