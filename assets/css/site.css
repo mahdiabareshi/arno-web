@@ -7,6 +7,7 @@
 
 /* ---------- Fonts (all local, no CDN) ---------- */
 @font-face{font-family:'Vazirmatn';src:url('../fonts/Vazirmatn-var.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:'Estedad';src:url('../fonts/Estedad-var.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
 @font-face{font-family:'Playfair Display';src:url('../fonts/Playfair-400.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:'Playfair Display';src:url('../fonts/Playfair-500.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
 @font-face{font-family:'Inter';src:url('../fonts/Inter-300.woff2') format('woff2');font-weight:300;font-style:normal;font-display:swap}
@@ -20,7 +21,7 @@
   --ff-body:'Inter',Arial,Helvetica,sans-serif;
   --ff-display:'Playfair Display',Georgia,'Times New Roman',serif;
   --ff-body-fa:'Vazirmatn',Tahoma,'Segoe UI',Arial,sans-serif;
-  --ff-display-fa:'Vazirmatn',Tahoma,'Segoe UI',Arial,sans-serif;
+  --ff-display-fa:'Estedad','Vazirmatn',Tahoma,'Segoe UI',Arial,sans-serif;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -531,6 +532,22 @@ html.arno-editing .dock,html.arno-editing .dock-sheet{display:none!important}
 @media(min-width:981px){.dock-sheet{display:none!important}}
 
 /* ---------- Reduced motion ---------- */
+/* v4.20: mobile/touch — GSAP scroll animations disabled, everything visible */
+html.no-anim .reveal,html.no-anim .stagger>*{opacity:1!important;transform:none!important}
+html.no-anim .reveal-image{clip-path:none!important}
+html.no-anim .hero h1 i{transform:none!important}
+html.no-anim .hero .eyebrow,html.no-anim .hero-copy p,html.no-anim .hero-copy .btn{opacity:1!important;transform:none!important}
+html.no-anim .page-hero .index,html.no-anim .page-hero p,html.no-anim .page-hero h1{opacity:1!important;transform:none!important}
+/* v4.20: home ABOUT ARNO panel — copy and image side-by-side (fills both sides) */
+.hp-split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:22px;align-items:stretch}
+.hp-split .hp-copy{display:flex;flex-direction:column;min-height:440px}
+.hp-split .hp-copy h2{font-size:27px;line-height:1.18}
+html[lang=fa] .hp-split .hp-copy h2{font-size:25px;line-height:1.5}
+.hp-split .hp-copy p{font-size:12.5px;line-height:1.75}
+.hp-split .hp-copy .actions{margin-top:auto;padding-top:26px}
+.hp-split .media-wrap{margin-top:0;height:100%;display:flex}
+.hp-split .hp-media .about-media{flex:1;height:auto;min-height:320px}
+@media(max-width:980px){.hp-split{grid-template-columns:1fr}.hp-split .hp-copy{min-height:0}.hp-split .hp-media .about-media{height:240px;flex:none}}
 @media(prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
   .reveal,.stagger>*{opacity:1!important;transform:none!important}

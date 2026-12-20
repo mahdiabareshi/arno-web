@@ -20,6 +20,16 @@
   var rtl = (docEl.getAttribute('dir') || '').toLowerCase() === 'rtl';
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  /* v4.20: touch phones/tablets + narrow viewports never get scroll-driven
+     animation — content is visible immediately, nothing can 'pop in' while
+     scrolling (lazy images changing layout height made ScrollTrigger fire
+     everything at once on mobile). GSAP stays for desktop. */
+  var isMobile = !finePointer || window.innerWidth < 820;
+  /* v4.20: touch phones/tablets + narrow viewports never get scroll-driven
+     animation — content is visible immediately, nothing can 'pop in' while
+     scrolling (lazy images changing layout height made ScrollTrigger fire
+     everything at once on mobile). GSAP stays for desktop. */
+  var isMobile = !finePointer || window.innerWidth < 820;
 
   var TXT = {
     fa: {
@@ -114,12 +124,12 @@
   var hasGsap = !!(window.gsap && window.ScrollTrigger);
   if (!hasGsap) docEl.classList.add('no-gsap');
   else docEl.classList.add('gsap-on');
-  if (hasGsap) gsap.registerPlugin(ScrollTrigger);
-  var anim = hasGsap && !reduced;
+  if (hasGsap) { gsap.registerPlugin(ScrollTrigger); ScrollTrigger.config({ ignoreMobileResize: true }); }
+  var anim = hasGsap && !reduced && !isMobile;
 
   /* ---------- Smooth scroll (Lenis) ---------- */
   var lenis = null;
-  if (window.Lenis && hasGsap && !reduced) {
+  if (window.Lenis && hasGsap && !reduced && !isMobile) {
     try {
       lenis = new Lenis({ duration: 1.15, easing: function (t) { return Math.min(1, 1.001 - Math.pow(2, -10 * t)); }, smoothWheel: true });
       window.__arnoLenis = lenis; /* admin panel: freeze page scroll while open */
@@ -1113,7 +1123,7 @@
             card.setAttribute('href', API.abs(a.view_url));
             var img = document.createElement('img');
             img.loading = 'lazy'; img.decoding = 'async';
-            img.setAttribute('src', a.cover || '../assets/images/article-01.webp?v=417');
+            img.setAttribute('src', a.cover || '../assets/images/article-01.webp?v=420');
             img.setAttribute('alt', (lang === 'fa' ? 'تصویر مقاله: ' : 'Article image — ') + a.title);
             var copy = document.createElement('div'); copy.className = 'copy';
             var sm = document.createElement('small'); sm.textContent = lang === 'fa' ? 'تازه‌های آرنو' : 'ARNO Insights';
@@ -1152,6 +1162,7 @@
 
   try {
     primeHeroStates();
+    if (!anim) docEl.classList.add('no-anim');
     if (anim) {
       setupReveals();
       guardRevealImages();
@@ -1177,6 +1188,7 @@
   } catch (err) {
     // absolute safety: reveal everything, kill preloader
     docEl.classList.add('no-gsap');
+    docEl.classList.add('no-anim');
     showAllInstantly();
     var pre = $('.preloader');
     if (pre) { pre.classList.add('out'); setTimeout(function () { pre.style.display = 'none'; }, 500); }
