@@ -145,7 +145,13 @@ html[lang=fa] .btn{letter-spacing:.02em;font-size:12.5px}
 html[lang=fa] .p-num,html[lang=fa] .scope-row b{font-family:var(--ff-display-fa)}
 
 /* ---------- Home grid ---------- */
+/* v4.21: home-grid keeps its 3-column template; the ABOUT panel (hp-split) and
+   FEATURED panel each span the full row so the About image gets real width
+   (was squeezed into the 1.15fr column → 133px sliver) */
 .home-grid{display:grid;grid-template-columns:1.15fr 1.7fr 1fr;gap:1px;background:#242525;border-top:1px solid #242525}
+.home-grid > .home-panel.hp-split{grid-column:1/-1}
+.home-grid > .home-panel.featured{grid-column:1/-1}
+.home-grid > .metrics{grid-column:1/-1}
 .home-panel{background:#0c0d0d;padding:56px;min-height:500px}
 .home-panel h2{font-size:42px;line-height:1.08;margin:12px 0 20px}
 html[lang=fa] .home-panel h2{font-size:34px;line-height:1.35}
@@ -546,8 +552,10 @@ html[lang=fa] .hp-split .hp-copy h2{font-size:25px;line-height:1.5}
 .hp-split .hp-copy p{font-size:12.5px;line-height:1.75}
 .hp-split .hp-copy .actions{margin-top:auto;padding-top:26px}
 .hp-split .media-wrap{margin-top:0;height:100%;display:flex}
-.hp-split .hp-media .about-media{flex:1;height:auto;min-height:320px}
-@media(max-width:980px){.hp-split{grid-template-columns:1fr}.hp-split .hp-copy{min-height:0}.hp-split .hp-media .about-media{height:240px;flex:none}}
+.hp-split .hp-media{min-width:0}
+.hp-split .hp-media .about-media{flex:1;height:auto;min-height:320px;width:100%}
+.hp-split .hp-media .about-media img{width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:980px){.hp-split{grid-template-columns:1fr;gap:0}.hp-split .hp-copy{min-height:0}.hp-split .hp-media .about-media{height:240px;min-height:0;flex:none;width:100%;margin-top:28px}}
 @media(prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
   .reveal,.stagger>*{opacity:1!important;transform:none!important}
