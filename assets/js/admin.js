@@ -901,7 +901,7 @@
   }
   function draftArticle() {
     return { type: 'article', lang: 'fa', slug: 'article-new-topic', seoT: '', seoD: '', kw: '', og: '../assets/images/og-cover.jpg',
-      label: '', h1: '', sub: '', heroImg: '../assets/images/article-01.webp?v=421', intro: '',
+      label: '', h1: '', sub: '', heroImg: '../assets/images/article-01.webp?v=422', intro: '',
       blocks: [{ t: 'h', h: '', p: '' }] };
   }
   function draftProject() {
@@ -964,7 +964,7 @@
     var ch = CHROME[d.lang] || CHROME.fa;
     var alt = ch.imgAltA + (d.h1 || d.slug);
     var blocks = (d.blocks || []).map(function (b) {
-      if (b.t === 'img') return '<div class="image-frame reveal-image" style="min-height:430px;margin:45px 0"><img loading="lazy" decoding="async" src="' + esc(b.src || '../assets/images/article-01.webp?v=421') + '" alt="' + esc(b.alt || alt) + '"></div>';
+      if (b.t === 'img') return '<div class="image-frame reveal-image" style="min-height:430px;margin:45px 0"><img loading="lazy" decoding="async" src="' + esc(b.src || '../assets/images/article-01.webp?v=422') + '" alt="' + esc(b.alt || alt) + '"></div>';
       if (b.t === 'note') return '<div class="article-note">' + esc(b.p) + '</div>';
       if (b.t === 'check') {
         var items = String(b.items || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean);

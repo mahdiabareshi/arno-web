@@ -1030,3 +1030,30 @@ html[lang=fa] .p-meta .k{letter-spacing:.02em;font-size:11.5px}
   .lt-mbtn{width:40px;height:40px}
 }
 @media(prefers-reduced-motion:reduce){.lt-live i,.lt-dot{animation:none}}
+
+/* ============================================================
+   v4.22 — GSAP-FREE MOBILE MOTION
+   On touch devices site.js adds html.io-mode and only toggles
+   .visible / .in / .booted classes (IntersectionObserver engine).
+   The animations themselves are these short CSS transitions —
+   quick, soft fade-ups; nothing pops in all at once and the
+   desktop GSAP/ScrollTrigger/Lenis path is untouched.
+   ============================================================ */
+html.io-mode .reveal-image{clip-path:none!important;opacity:0;transform:translateY(14px);transition:opacity .45s var(--ease),transform .45s var(--ease)}
+html.io-mode .reveal-image.visible{opacity:1;transform:none}
+html.io-mode .cta h2{opacity:0;transform:translateY(14px);transition:opacity .45s var(--ease),transform .45s var(--ease)}
+html.io-mode .cta h2.visible{opacity:1;transform:none}
+html.io-mode .page-hero .index,html.io-mode .page-hero p{opacity:0;transform:translateY(12px);transition:opacity .45s var(--ease),transform .45s var(--ease)}
+html.io-mode .page-hero h1{opacity:0;transform:translateY(16px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+html.io-mode .page-hero.in .index,html.io-mode .page-hero.in h1,html.io-mode .page-hero.in p{opacity:1;transform:none}
+html.io-mode .page-hero.in h1{transition-delay:.07s}
+html.io-mode .page-hero.in p{transition-delay:.15s}
+html.io-mode .hero h1 i{opacity:0;transform:translateY(18px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+html.io-mode .hero .eyebrow,html.io-mode .hero-copy p,html.io-mode .hero-copy .btn{opacity:0;transform:translateY(14px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+html.io-mode.booted .hero h1 i,html.io-mode.booted .hero .eyebrow,html.io-mode.booted .hero-copy p,html.io-mode.booted .hero-copy .btn{opacity:1;transform:none}
+html.io-mode.booted .hero .eyebrow{transition-delay:.12s}
+html.io-mode.booted .hero-copy p{transition-delay:.22s}
+html.io-mode.booted .hero-copy .btn{transition-delay:.3s}
+@media(prefers-reduced-motion:reduce){
+  html.io-mode .reveal-image,html.io-mode .cta h2,html.io-mode .page-hero .index,html.io-mode .page-hero h1,html.io-mode .page-hero p,html.io-mode .hero h1 i,html.io-mode .hero .eyebrow,html.io-mode .hero-copy p,html.io-mode .hero-copy .btn{opacity:1!important;transform:none!important;transition:none!important}
+}
