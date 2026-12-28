@@ -122,6 +122,14 @@
   var anim = !reduced;                 /* animate at all?                  */
   var desktopFX = finePointer && !isMobile && anim;  /* desktop-only rigs  */
   if (!anim) docEl.classList.add('no-anim');
+  /* v4.24: phones & tablets run ZERO scroll animation. Client report:
+     the scroll-reveal chase + preloader still felt laggy on mobile.
+     Touch now paints the FINISHED layout on the very first frame — no
+     hidden elements, no IntersectionObserver work, no scroll-time JS,
+     no boot screen. The resting look is identical; only the transient
+     motion is removed. Desktop keeps the full premium system. */
+  var touchInstant = isMobile && anim;
+  if (touchInstant) docEl.classList.add('instant');
 
   /* ============================================================
      VASNA REVEAL ENGINE — the heart of the system
@@ -167,7 +175,7 @@
 
   function startReveals() {
     if (ioStarted) return; ioStarted = true;
-    if (!anim || !('IntersectionObserver' in window)) { showAllInstantly(); return; }
+    if (!anim || touchInstant || !('IntersectionObserver' in window)) { showAllInstantly(); return; }
     ioEngine = new IntersectionObserver(function (entries) {
       var batch = [], i;
       for (i = 0; i < entries.length; i++) {
@@ -175,10 +183,10 @@
       }
       if (!batch.length) return;
       /* several containers entering together: tiny top-first offset so the
-         page never "flashes" everything in a single frame */
+         page never "flashes" everything in a single frame (v4.24: snappier) */
       batch.sort(function (a, b) { return a.getBoundingClientRect().top - b.getBoundingClientRect().top; });
       for (i = 0; i < batch.length; i++) {
-        (function (el, d) { setTimeout(function () { revealEl(el); }, d); })(batch[i], Math.min(i * 55, 275));
+        (function (el, d) { setTimeout(function () { revealEl(el); }, d); })(batch[i], Math.min(i * 40, 200));
       }
     }, { threshold: 0.1, rootMargin: '0px 0px -6% 0px' });
     $$(SEL_REVEAL).forEach(function (el) {
@@ -200,6 +208,7 @@
     var skipTick = false;
     function skipPass() {
       skipTick = false;
+      if (!pending.length) return; /* v4.24: nothing left to guard → zero work */
       var atEnd = (window.scrollY + window.innerHeight) >= (docEl.scrollHeight - 4);
       for (var i = pending.length - 1; i >= 0; i--) {
         var r = pending[i].getBoundingClientRect();
@@ -232,7 +241,7 @@
 
   /* ---------- v4.9 guard: reveal-image never stuck half-clipped ---------- */
   function guardRevealImages() {
-    if (!anim || !('IntersectionObserver' in window)) return;
+    if (!anim || touchInstant || !('IntersectionObserver' in window)) return;
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (en) {
         if (!en.isIntersecting) return;
@@ -313,14 +322,20 @@
   function startPointerLoop(items) {
     if (pointerLoopOn) return;
     pointerLoopOn = true;
+    /* v4.24: the lerp loop SLEEPS once every item has converged (delta <
+       .08px) and wakes on the next mousemove — no permanent rAF burning
+       frames while the desktop idles. Visually identical. */
     var tick = function () {
+      var busy = false;
       for (var i = 0; i < items.length; i++) {
         var it = items[i];
-        it.x += (it.tx - it.x) * it.k;
-        it.y += (it.ty - it.y) * it.k;
+        var dx = it.tx - it.x, dy = it.ty - it.y;
+        if (Math.abs(dx) > 0.08 || Math.abs(dy) > 0.08) busy = true;
+        it.x += dx * it.k; it.y += dy * it.k;
         it.el.style.transform = 'translate3d(' + it.x.toFixed(1) + 'px,' + it.y.toFixed(1) + 'px,0)';
       }
-      requestAnimationFrame(tick);
+      if (busy) requestAnimationFrame(tick);
+      else pointerLoopOn = false;
     };
     requestAnimationFrame(tick);
   }
@@ -929,6 +944,9 @@
   /* ---------- Preloader → intro sequence (CSS-driven, unified) ---------- */
   function runBoot() {
     var pre = $('.preloader');
+    /* v4.24: touch = instant content. No boot screen, no scroll lock,
+       no intro timeline — the page is simply there from frame one. */
+    if (touchInstant) { showAllInstantly(); return; }
     docEl.classList.add('is-loading');
     var finished = false;
     var finish = function () {

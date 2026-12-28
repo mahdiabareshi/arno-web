@@ -1149,3 +1149,28 @@ html.js .rv.rv-on>*{opacity:1;transform:none}
 .dl{display:block;width:96px;height:1px;background:var(--gold);transform:scaleX(0);transform-origin:right center;transition:transform .9s cubic-bezier(.19,1,.22,1)}
 html[dir=rtl] .dl{transform-origin:left center}
 .dl.dl-on{transform:scaleX(1)}
+
+/* ============================================================
+   v4.24 — TOUCH DEVICES: ZERO scroll animation, instant content
+   Client report: the scroll-reveal chase + preloader still felt
+   laggy on phones. Touch now paints the finished layout on the
+   very first frame — no hidden elements anywhere, so there is
+   nothing to reveal, nothing to pop late, no scroll-time JS work
+   at all. The resting appearance is IDENTICAL; only the transient
+   motion is removed (desktop keeps the full premium system).
+   ============================================================ */
+@media (hover:none),(pointer:coarse){
+  .preloader{display:none}
+  html.js .reveal,html.js .reveal-image,html.js .stagger>*,html.js .cta h2,
+  html.js .page-hero .index,html.js .page-hero p,html.js .page-hero h1,
+  html.js .hero h1 i,html.js .hero .eyebrow,html.js .hero-copy p,html.js .hero-copy .btn,
+  html.js .rv>*{opacity:1!important;transform:none!important;clip-path:none!important;transition:none!important}
+  body{animation:vFadeIn .45s ease both}
+}
+/* v4.24: JS-declared instant mode (narrow desktop windows + any future
+   fallback path) — same force-visible contract as the touch media block */
+html.instant .reveal,html.instant .reveal-image,html.instant .stagger>*,
+html.instant .cta h2,html.instant .page-hero .index,html.instant .page-hero p,
+html.instant .page-hero h1,html.instant .hero h1 i,html.instant .hero .eyebrow,
+html.instant .hero-copy p,html.instant .hero-copy .btn,html.instant .rv>*{
+  opacity:1!important;transform:none!important;clip-path:none!important;transition:none!important}
