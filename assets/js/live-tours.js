@@ -164,7 +164,7 @@
     modal.classList.add('open');
     if (window.__arnoLenis) { try { window.__arnoLenis.stop(); } catch (e) {} }
     document.body.style.overflow = 'hidden';
-    if (window.gsap) gsap.fromTo(modal, { opacity: 0 }, { opacity: 1, duration: .3, ease: 'power2.out' });
+    requestAnimationFrame(function () { modal.classList.add('vis'); });
     var c = modal.querySelector('.lt-close'); if (c) c.focus();
   }
 
@@ -178,8 +178,8 @@
       document.body.style.overflow = '';
       if (lastFocus && lastFocus.focus) lastFocus.focus();
     };
-    if (window.gsap) gsap.to(modal, { opacity: 0, duration: .24, ease: 'power2.in', onComplete: done });
-    else done();
+    modal.classList.remove('vis');
+    setTimeout(done, 260);
   }
 
   function toggleFs() {

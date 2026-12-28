@@ -2,7 +2,8 @@
    ARNO ENGINEERS GROUP — v4 LUXURY
    Fonts: Vazirmatn (FA display + body, variable)
           Playfair Display (EN display) · Inter (EN body)
-   Motion: GSAP + ScrollTrigger + Lenis (see site.js)
+   Motion: VASNA system — pure CSS + IntersectionObserver, no library
+          (Lenis smooth scroll on desktop only; see site.js)
    ============================================================ */
 
 /* ---------- Fonts (all local, no CDN) ---------- */
@@ -66,16 +67,22 @@ html[dir=rtl] #progress{left:auto;right:0;transform-origin:100% 50%}
 html.cursor-on,html.cursor-on *{cursor:none!important}
 @media (hover:none),(pointer:coarse){.cursor,.cursor-dot{display:none}}
 
-/* ---------- Preloader ---------- */
-.preloader{position:fixed;z-index:20000;inset:0;background:#050606;display:grid;place-items:center;transition:opacity .8s var(--ease),visibility .8s}
+/* ---------- Preloader (CSS intro + unified exit — no GSAP) ---------- */
+.preloader{position:fixed;z-index:20000;inset:0;background:#050606;display:grid;place-items:center;transform:none;transition:opacity .8s var(--ease),visibility .8s,transform .62s cubic-bezier(.87,0,.13,1)}
 .preloader.out{opacity:0;visibility:hidden}
+.preloader.exit-inner .preloader-inner{opacity:0;transform:translateY(-26px);transition:opacity .32s var(--ease),transform .32s var(--ease)}
+.preloader.slide-out{transform:translateY(-100%);visibility:hidden;transition:transform .62s cubic-bezier(.87,0,.13,1),visibility 0s linear .62s}
 .preloader-inner{text-align:center;width:min(360px,70vw)}
-.preloader img{width:220px;margin:auto;opacity:.95}
+.preloader img{width:220px;margin:auto}
+.js .preloader img{opacity:0;transform:scale(.94);animation:preLogo .5s var(--ease) .05s forwards}
+@keyframes preLogo{to{opacity:.95;transform:none}}
 .preline{height:1px;background:#202020;margin-top:28px;overflow:hidden}
 .preline span{display:block;height:100%;width:0;background:var(--gold)}
 @keyframes load{to{width:100%}}
 .no-js .preline span{animation:load 1.35s var(--ease) forwards}
-.no-gsap .preloader{display:none}
+.js .preline span{transform:scaleX(0);transform-origin:50% 50%;animation:preLine .62s var(--ease) .34s forwards}
+@keyframes preLine{to{transform:scaleX(1)}}
+.no-js .preloader{display:none}
 
 /* ---------- Header ---------- */
 .header{position:fixed;z-index:500;top:0;left:0;right:0;height:92px;background:linear-gradient(180deg,rgba(5,6,6,.90),rgba(5,6,6,.18));border-bottom:1px solid rgba(255,255,255,.07);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:height .35s var(--ease),background .35s var(--ease)}
@@ -381,16 +388,14 @@ html[lang=fa] .footer h4{letter-spacing:.03em;font-size:12px}
 .footer-bottom{margin-top:45px;padding-top:18px;border-top:1px solid #232424;display:flex;justify-content:space-between;gap:14px;color:#666;font-size:10.5px;letter-spacing:.08em}
 html[lang=fa] .footer-bottom{letter-spacing:.02em;font-size:11px}
 
-/* ---------- Motion states ----------
-   html.js  → JS available: hide initially, GSAP/fallback reveals
-   .visible → final state (added on complete)
-   .no-gsap → JS ran but GSAP missing: plain CSS transitions     */
+/* ---------- Motion states (v4.23 VASNA — unified, CSS + IntersectionObserver) ----------
+   html.js  → JS available: elements start hidden, the observer adds final classes
+   .visible / .in / .booted / .rv-on / .dl-on → final states
+   Base values = touch/mobile feel; desktop flourishes live in the v4.23 block */
 .js .reveal{opacity:0;transform:translateY(18px);transition:opacity .55s var(--ease),transform .55s var(--ease)}
 .js .reveal.visible{opacity:1;transform:none}
-.js .reveal-image{clip-path:inset(0 100% 0 0);transition:clip-path .8s var(--ease)}
-html[dir=rtl].js .reveal-image{clip-path:inset(0 0 0 100%)}
-.js .reveal-image.visible{clip-path:inset(0)}
-html[dir=rtl].js .reveal-image.visible{clip-path:inset(0)}
+.js .reveal-image{opacity:0;transform:translateY(14px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+.js .reveal-image.visible{opacity:1;transform:none}
 .js .stagger>*{opacity:0;transform:translateY(16px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
 .js .stagger.visible>*{opacity:1;transform:none}
 .js .stagger.visible>*:nth-child(2){transition-delay:.05s}
@@ -400,13 +405,20 @@ html[dir=rtl].js .reveal-image.visible{clip-path:inset(0)}
 .js .stagger.visible>*:nth-child(6){transition-delay:.25s}
 .js .stagger.visible>*:nth-child(7){transition-delay:.3s}
 .js .stagger.visible>*:nth-child(8){transition-delay:.35s}
-.no-gsap .reveal,.no-gsap .stagger>*{opacity:1!important;transform:none!important}
-.no-gsap .reveal-image{clip-path:none!important}
-.no-gsap .hero h1 i{transform:none!important}
-html.gsap-on .reveal,html.gsap-on .reveal-image,html.gsap-on .stagger>*{transition:none!important}
+.js .cta h2{opacity:0;transform:translateY(14px);transition:opacity .45s var(--ease),transform .45s var(--ease)}
+.js .cta h2.visible{opacity:1;transform:none}
+.js .page-hero .index,.js .page-hero p{opacity:0;transform:translateY(12px);transition:opacity .45s var(--ease),transform .45s var(--ease)}
+.js .page-hero h1{opacity:0;transform:translateY(16px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+.booted .page-hero.in .index,.booted .page-hero.in h1,.booted .page-hero.in p{opacity:1;transform:none}
+.booted .page-hero.in h1{transition-delay:.07s}
+.booted .page-hero.in p{transition-delay:.15s}
+.js .hero h1 i{opacity:0;transform:translateY(18px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+.js .hero .eyebrow,.js .hero-copy p,.js .hero-copy .btn{opacity:0;transform:translateY(14px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+.booted .hero h1 i,.booted .hero .eyebrow,.booted .hero-copy p,.booted .hero-copy .btn{opacity:1;transform:none}
+.booted .hero .eyebrow{transition-delay:.12s}
+.booted .hero-copy p{transition-delay:.22s}
+.booted .hero-copy .btn{transition-delay:.3s}
 .hidden{display:none!important}
-.wline{display:inline-block;overflow:hidden;vertical-align:bottom;padding-bottom:.08em;margin-bottom:-.08em}
-.wword{display:inline-block;will-change:transform}
 
 /* ---------- Responsive ---------- */
 @media(max-width:1180px){
@@ -509,12 +521,23 @@ html.gsap-on .reveal,html.gsap-on .reveal-image,html.gsap-on .stagger>*{transiti
 .dock-sheet-head{display:flex;flex-direction:column;gap:6px;padding:6px 44px 12px 8px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:8px}
 .dock-sheet-head b{font-size:17px;color:var(--white);font-weight:700}
 .dock-svc-list{display:flex;flex-direction:column}
-.dock-svc{display:flex;align-items:center;gap:12px;padding:12px 10px;border-bottom:1px solid rgba(255,255,255,.06);color:#d6d2c9;font-size:13.5px;text-decoration:none;transition:color .3s,background .3s,padding .3s;border-radius:8px}
+/* v4.23: dock sheet items stagger via CSS (no GSAP) */
+.dock-svc{display:flex;align-items:center;gap:12px;padding:12px 10px;border-bottom:1px solid rgba(255,255,255,.06);color:#d6d2c9;font-size:13.5px;text-decoration:none;border-radius:8px;opacity:0;transform:translateY(14px);transition:opacity .38s var(--ease),transform .38s var(--ease),color .3s,background .3s,padding .3s}
+.dock-sheet.show .dock-svc{opacity:1;transform:none}
+.dock-sheet.show .dock-svc:nth-child(1){transition-delay:.16s}
+.dock-sheet.show .dock-svc:nth-child(2){transition-delay:.205s}
+.dock-sheet.show .dock-svc:nth-child(3){transition-delay:.25s}
+.dock-sheet.show .dock-svc:nth-child(4){transition-delay:.295s}
+.dock-sheet.show .dock-svc:nth-child(5){transition-delay:.34s}
+.dock-sheet.show .dock-svc:nth-child(6){transition-delay:.385s}
+.dock-sheet.show .dock-svc:nth-child(7){transition-delay:.43s}
+.dock-sheet.show .dock-svc:nth-child(8){transition-delay:.475s}
 .dock-svc:last-child{border-bottom:0}
 .dock-svc:hover{color:var(--gold2);background:rgba(198,160,95,.07);padding-inline-start:14px}
 .dock-svc-i{width:34px;height:34px;flex:none;border-radius:9px;border:1px solid rgba(198,160,95,.3);background:rgba(198,160,95,.06);display:flex;align-items:center;justify-content:center;color:var(--gold)}
 .dock-svc-i svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.dock-svc-all{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:10px;padding:12px;border-radius:3px;border:1px solid rgba(198,160,95,.55);color:var(--gold2);font-size:13px;text-decoration:none;transition:all .4s var(--ease);background-image:linear-gradient(180deg,var(--gold2),var(--gold));background-size:100% 0%;background-repeat:no-repeat;background-position:bottom}
+.dock-svc-all{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:10px;padding:12px;border-radius:3px;border:1px solid rgba(198,160,95,.55);color:var(--gold2);font-size:13px;text-decoration:none;opacity:0;transform:translateY(14px);transition:opacity .38s var(--ease) .52s,transform .38s var(--ease) .52s,all .4s var(--ease);background-image:linear-gradient(180deg,var(--gold2),var(--gold));background-size:100% 0%;background-repeat:no-repeat;background-position:bottom}
+.dock-sheet.show .dock-svc-all{opacity:1;transform:none}
 .dock-svc-all:hover{background-size:100% 100%;color:#141414;border-color:var(--gold);box-shadow:0 14px 38px rgba(198,160,95,.25)}
 .dock-svc-all b{font-weight:400}
 
@@ -538,12 +561,13 @@ html.arno-editing .dock,html.arno-editing .dock-sheet{display:none!important}
 @media(min-width:981px){.dock-sheet{display:none!important}}
 
 /* ---------- Reduced motion ---------- */
-/* v4.20: mobile/touch — GSAP scroll animations disabled, everything visible */
+/* v4.23: reduced-motion / no-anim — every hidden motion state forced visible */
 html.no-anim .reveal,html.no-anim .stagger>*{opacity:1!important;transform:none!important}
-html.no-anim .reveal-image{clip-path:none!important}
-html.no-anim .hero h1 i{transform:none!important}
-html.no-anim .hero .eyebrow,html.no-anim .hero-copy p,html.no-anim .hero-copy .btn{opacity:1!important;transform:none!important}
-html.no-anim .page-hero .index,html.no-anim .page-hero p,html.no-anim .page-hero h1{opacity:1!important;transform:none!important}
+html.no-anim .reveal-image{opacity:1!important;transform:none!important;clip-path:none!important}
+html.no-anim .cta h2,html.no-anim .page-hero .index,html.no-anim .page-hero p,html.no-anim .page-hero h1{opacity:1!important;transform:none!important}
+html.no-anim .hero h1 i,html.no-anim .hero .eyebrow,html.no-anim .hero-copy p,html.no-anim .hero-copy .btn{opacity:1!important;transform:none!important}
+html.no-anim .header{opacity:1!important;transform:none!important}
+html.no-anim .rv>*{opacity:1!important;transform:none!important}
 /* v4.20: home ABOUT ARNO panel — copy and image side-by-side (fills both sides) */
 .hp-split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:22px;align-items:stretch}
 .hp-split .hp-copy{display:flex;flex-direction:column;min-height:440px}
@@ -559,7 +583,8 @@ html[lang=fa] .hp-split .hp-copy h2{font-size:25px;line-height:1.5}
 @media(prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
   .reveal,.stagger>*{opacity:1!important;transform:none!important}
-  .reveal-image{clip-path:none!important}
+  .reveal-image{opacity:1!important;transform:none!important;clip-path:none!important}
+  .cta h2,.page-hero .index,.page-hero p,.page-hero h1,.hero h1 i,.hero .eyebrow,.hero-copy p,.hero-copy .btn,.header,.rv>*{opacity:1!important;transform:none!important}
   .preline span{width:100%}
   html{scroll-behavior:auto!important}
 }
@@ -704,6 +729,20 @@ html[lang=fa] .mega-item i{font-family:var(--ff-display-fa);font-size:11px;lette
 html[dir=rtl] .mega-item.active{background:linear-gradient(270deg,rgba(198,160,95,.12),rgba(198,160,95,0))}
 .mega-item.extra{display:none}
 .mega-list.expanded .mega-item.extra{display:flex}
+/* v4.23: mega entrance / extras / panel swap are CSS-driven (no GSAP) */
+.mega .mega-item{opacity:0;transform:translateY(10px);transition:opacity .4s var(--ease),transform .4s var(--ease),color .3s var(--ease),background .3s}
+.nav-drop.open .mega-item{opacity:1;transform:none}
+.nav-drop.open .mega-list>.mega-item:nth-child(2){transition-delay:.035s}
+.nav-drop.open .mega-list>.mega-item:nth-child(3){transition-delay:.07s}
+.nav-drop.open .mega-list>.mega-item:nth-child(4){transition-delay:.105s}
+.nav-drop.open .mega-list>.mega-item:nth-child(5){transition-delay:.14s}
+.nav-drop.open .mega-list>.mega-item:nth-child(6){transition-delay:.175s}
+.nav-drop.open .mega-list>.mega-item:nth-child(7){transition-delay:.21s}
+.nav-drop.open .mega-list>.mega-item:nth-child(8){transition-delay:.245s}
+.mega-list.expanded .mega-item.extra{animation:megaExtra .35s var(--ease) both}
+@keyframes megaExtra{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.mega-panel.swap{animation:panelIn .34s var(--ease)}
+@keyframes panelIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
 .mega-more{display:inline-flex;align-items:center;gap:10px;margin-top:16px;padding:6px 2px;background:none;border:0;color:var(--gold);font-size:12.5px;letter-spacing:.05em;cursor:pointer;font-family:inherit;transition:color .3s var(--ease)}
 html[lang=fa] .mega-more{font-size:13px}
 .mega-more svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .35s var(--ease)}
@@ -890,8 +929,9 @@ html[lang=fa] .acad-mini span{font-size:11.5px;line-height:2}
 .g-actions{margin-top:30px;text-align:center}
 .g-toggle b{transition:transform .4s var(--ease)}
 .g-toggle.is-open b{transform:rotate(180deg)}
-.lb{position:fixed;inset:0;z-index:1400;display:none;background:rgba(6,7,7,.95);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.lb{position:fixed;inset:0;z-index:1400;display:none;background:rgba(6,7,7,.95);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;transition:opacity .28s ease}
 .lb.open{display:block}
+.lb.vis{opacity:1}
 .lb-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:84px clamp(64px,9vw,140px) 110px}
 .lb-img{max-width:100%;max-height:100%;object-fit:contain;border-radius:4px;box-shadow:0 30px 90px rgba(0,0,0,.5)}
 .lb-count{position:absolute;top:28px;inset-inline-start:26px;font-size:12.5px;letter-spacing:.14em;color:rgba(247,245,239,.72)}
@@ -1004,8 +1044,9 @@ html[lang=fa] .p-meta .k{letter-spacing:.02em;font-size:11.5px}
 @media(max-width:760px){.lt-grid{grid-template-columns:1fr;gap:16px}.lt-body{padding:20px 18px}.lt-head h3{font-size:18.5px}}
 
 /* fullscreen 360 viewer */
-.lt-modal{position:fixed;inset:0;z-index:11500;display:none;background:rgba(7,8,8,.97)}
+.lt-modal{position:fixed;inset:0;z-index:11500;display:none;background:rgba(7,8,8,.97);opacity:0;transition:opacity .28s ease}
 .lt-modal.open{display:block}
+.lt-modal.vis{opacity:1}
 .lt-modal-bar{position:absolute;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 22px;background:linear-gradient(180deg,rgba(7,8,8,.92),rgba(7,8,8,.5) 62%,transparent);pointer-events:none}
 .lt-modal-bar>*{pointer-events:auto}
 .lt-modal-title{display:flex;align-items:center;gap:10px;min-width:0}
@@ -1032,28 +1073,79 @@ html[lang=fa] .p-meta .k{letter-spacing:.02em;font-size:11.5px}
 @media(prefers-reduced-motion:reduce){.lt-live i,.lt-dot{animation:none}}
 
 /* ============================================================
-   v4.22 — GSAP-FREE MOBILE MOTION
-   On touch devices site.js adds html.io-mode and only toggles
-   .visible / .in / .booted classes (IntersectionObserver engine).
-   The animations themselves are these short CSS transitions —
-   quick, soft fade-ups; nothing pops in all at once and the
-   desktop GSAP/ScrollTrigger/Lenis path is untouched.
+   v4.23 — VASNA LIGHTWEIGHT MOTION SYSTEM (GSAP fully removed)
+   Pure CSS + IntersectionObserver on every device. Only opacity
+   and transform are animated (GPU-composited) so scrolling —
+   especially on phones — stays perfectly smooth. The unified
+   engine lives in the Motion states block; this block restores
+   the desktop-specific flourishes on fine-pointer screens:
+   masked hero lines, clip-wipe images, header drop-in, and the
+   longer editorial timings. Nothing here runs on touch devices.
    ============================================================ */
-html.io-mode .reveal-image{clip-path:none!important;opacity:0;transform:translateY(14px);transition:opacity .45s var(--ease),transform .45s var(--ease)}
-html.io-mode .reveal-image.visible{opacity:1;transform:none}
-html.io-mode .cta h2{opacity:0;transform:translateY(14px);transition:opacity .45s var(--ease),transform .45s var(--ease)}
-html.io-mode .cta h2.visible{opacity:1;transform:none}
-html.io-mode .page-hero .index,html.io-mode .page-hero p{opacity:0;transform:translateY(12px);transition:opacity .45s var(--ease),transform .45s var(--ease)}
-html.io-mode .page-hero h1{opacity:0;transform:translateY(16px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
-html.io-mode .page-hero.in .index,html.io-mode .page-hero.in h1,html.io-mode .page-hero.in p{opacity:1;transform:none}
-html.io-mode .page-hero.in h1{transition-delay:.07s}
-html.io-mode .page-hero.in p{transition-delay:.15s}
-html.io-mode .hero h1 i{opacity:0;transform:translateY(18px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
-html.io-mode .hero .eyebrow,html.io-mode .hero-copy p,html.io-mode .hero-copy .btn{opacity:0;transform:translateY(14px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
-html.io-mode.booted .hero h1 i,html.io-mode.booted .hero .eyebrow,html.io-mode.booted .hero-copy p,html.io-mode.booted .hero-copy .btn{opacity:1;transform:none}
-html.io-mode.booted .hero .eyebrow{transition-delay:.12s}
-html.io-mode.booted .hero-copy p{transition-delay:.22s}
-html.io-mode.booted .hero-copy .btn{transition-delay:.3s}
-@media(prefers-reduced-motion:reduce){
-  html.io-mode .reveal-image,html.io-mode .cta h2,html.io-mode .page-hero .index,html.io-mode .page-hero h1,html.io-mode .page-hero p,html.io-mode .hero h1 i,html.io-mode .hero .eyebrow,html.io-mode .hero-copy p,html.io-mode .hero-copy .btn{opacity:1!important;transform:none!important;transition:none!important}
+@media (hover:hover) and (pointer:fine) and (min-width:820px){
+  html.js .header{opacity:0;transform:translateY(-16px);transition:height .35s var(--ease),background .35s var(--ease),opacity .8s var(--ease),transform .8s var(--ease)}
+  html.booted .header{opacity:1;transform:none}
+  html.js .hero h1 i{opacity:1;transform:translateY(115%);transition:transform 1.15s cubic-bezier(.22,.61,.36,1)}
+  html.booted .hero h1 i{opacity:1;transform:none}
+  html.js .hero h1 span:nth-child(1) i{transition-delay:.05s}
+  html.js .hero h1 span:nth-child(2) i{transition-delay:.14s}
+  html.js .hero h1 span:nth-child(3) i{transition-delay:.23s}
+  html.js .hero h1 span:nth-child(4) i{transition-delay:.32s}
+  html.js .hero .eyebrow{opacity:1;transform:translateY(20px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+  html.booted .hero .eyebrow{opacity:1;transform:none;transition-delay:.35s}
+  html.js .hero-copy p{opacity:1;transform:translateY(22px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+  html.booted .hero-copy p{opacity:1;transform:none;transition-delay:.55s}
+  html.js .hero-copy .btn{opacity:1;transform:translateY(20px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+  html.booted .hero-copy .btn{opacity:1;transform:none;transition-delay:.68s}
+  html.booted .hero-copy .actions .btn:nth-child(2){transition-delay:.76s}
+  html.js .reveal-image{opacity:1;transform:none;clip-path:inset(0 100% 0 0);transition:clip-path .8s var(--ease)}
+  html[dir=rtl].js .reveal-image{clip-path:inset(0 0 0 100%)}
+  html.js .reveal-image.visible{opacity:1;transform:none;clip-path:inset(0 0 0 0)}
+  html[dir=rtl].js .reveal-image.visible{clip-path:inset(0 0 0 0)}
+  html.js .cta h2{opacity:1;transform:translateY(34px);transition:opacity 1.05s var(--ease),transform 1.05s var(--ease)}
+  html.js .page-hero h1{opacity:1;transform:translateY(34px);transition:opacity 1s var(--ease),transform 1s var(--ease)}
+  html.booted .page-hero.in h1{opacity:1;transform:none;transition-delay:.08s}
+  html.js .page-hero .index,html.js .page-hero p{opacity:1;transform:translateY(18px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+  html.booted .page-hero.in .index{opacity:1;transform:none}
+  html.booted .page-hero.in p{opacity:1;transform:none;transition-delay:.45s}
 }
+/* v4.23: soft page-exit (desktop) + form feedback — CSS, no GSAP */
+body{transition:opacity .26s ease}
+body.leaving{opacity:0}
+.form-msg.err{animation:msgErr .5s cubic-bezier(.3,1.4,.4,1)}
+@keyframes msgErr{0%{transform:translateX(-7px)}55%{transform:translateX(2px)}100%{transform:none}}
+
+/* ---------- v4.23 VASNA utilities — the guide-faithful, library-free kit ----------
+   Ready-made classes for future sections: .fx-* entrance keyframes, .stag
+   load-time stagger, .rv scroll container + .rv-on, .dl draw-line.
+   The site's own sections run through the same mechanics automatically. */
+@media (hover:none),(pointer:coarse){html{scroll-behavior:smooth}}
+@keyframes vFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes vFadeUp{from{opacity:0;transform:translateY(var(--ay,28px))}to{opacity:1;transform:none}}
+@keyframes vFadeDown{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+@keyframes vFadeRight{from{opacity:0;transform:translateX(32px)}to{opacity:1;transform:none}}
+@keyframes vRiseIn{from{opacity:0;transform:translateY(var(--ay,30px)) scale(var(--as,1))}to{opacity:1;transform:none}}
+@keyframes vPartIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes vPageIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.fx-in{animation:vFadeIn .45s ease both}
+.fx-up{animation:vFadeUp .85s cubic-bezier(.22,.61,.36,1) both}
+.fx-down{animation:vFadeDown .6s cubic-bezier(.22,.61,.36,1) both}
+.fx-right{animation:vFadeRight .5s cubic-bezier(.22,.61,.36,1) both}
+.fx-rise{animation:vRiseIn .7s cubic-bezier(.22,.61,.36,1) both}
+.fx-page{animation:vPageIn .55s cubic-bezier(.22,.61,.36,1) both}
+html.js .stag>*{animation:vFadeUp .6s cubic-bezier(.22,.61,.36,1) both}
+html.js .stag>*:nth-child(1){animation-delay:.04s}
+html.js .stag>*:nth-child(2){animation-delay:.09s}
+html.js .stag>*:nth-child(3){animation-delay:.14s}
+html.js .stag>*:nth-child(4){animation-delay:.19s}
+html.js .stag>*:nth-child(5){animation-delay:.24s}
+html.js .stag>*:nth-child(6){animation-delay:.29s}
+html.js .stag>*:nth-child(7){animation-delay:.34s}
+html.js .stag>*:nth-child(8){animation-delay:.39s}
+html.js .stag>*:nth-child(9){animation-delay:.44s}
+html.js .stag>*:nth-child(n+10){animation-delay:.5s}
+html.js .rv>*{opacity:0;transform:translateY(var(--rv-y,26px));transition:opacity .8s ease,transform .8s cubic-bezier(.22,.61,.36,1)}
+html.js .rv.rv-on>*{opacity:1;transform:none}
+.dl{display:block;width:96px;height:1px;background:var(--gold);transform:scaleX(0);transform-origin:right center;transition:transform .9s cubic-bezier(.19,1,.22,1)}
+html[dir=rtl] .dl{transform-origin:left center}
+.dl.dl-on{transform:scaleX(1)}
