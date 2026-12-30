@@ -113,7 +113,9 @@
       isOnline: function () { return state.online; },
       sendContact: function (rec) { return post('contact.php', rec); },
       getArticles: function (lg) { return get('articles.php?limit=12' + (lg ? '&lang=' + lg : '')); },
-      getProjects: function (lg) { return get('projects.php?limit=12' + (lg ? '&lang=' + lg : '')); }
+      getProjects: function (lg) { return get('projects.php?limit=12' + (lg ? '&lang=' + lg : '')); },
+      getRatings: function (slug, lang) { return get('ratings.php?slug=' + encodeURIComponent(slug) + (lang ? '&lang=' + lang : '')); },
+      postRating: function (rec) { return post('ratings.php', rec); }
     };
   })();
   window.ARNOAPI = API;
@@ -642,6 +644,120 @@
           });
           showPhase();
         }, 340);
+      });
+    });
+  }
+
+  /* ---------- v4.26 article star rating (این پست چقدر مفید بود؟) ---------- */
+  function toFaDig(n) { return String(n).replace(/[0-9]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[+d]; }); }
+  function setupRatings() {
+    var roots = $$('[data-rating]');
+    if (!roots.length) return;
+    var isFa = (document.documentElement.getAttribute('lang') || 'fa') === 'fa';
+    var L = isFa ? {
+      pick: 'اول ستاره‌ها را انتخاب کنید.',
+      err: 'ثبت امتیاز ناموفق بود؛ دوباره تلاش کنید.',
+      localSaved: 'امتیاز شما ذخیره شد.',
+      saved: function (n, avg) {
+        return 'ثبت شد — تاکنون ' + toFaDig(n) + ' نفر امتیاز داده‌اند · میانگین ' + toFaDig(avg) + ' از ۵';
+      },
+      savedLocal: function (n) { return 'امتیاز شما ذخیره شد — تاکنون ' + toFaDig(n) + ' امتیاز در این مرورگر ثبت شده است.'; },
+      total: function (n, avg) {
+        return 'تاکنون ' + toFaDig(n) + ' نفر امتیاز داده‌اند · میانگین ' + toFaDig(avg) + ' از ۵';
+      },
+      votedBefore: function (v) { return 'امتیاز قبلی شما: ' + toFaDig(v) + ' ستاره — می‌توانید تغییر دهید.'; },
+      zero: 'هنوز امتیازی ثبت نشده — اولین نفر باشید.'
+    } : {
+      pick: 'Choose the stars first.',
+      err: 'Rating failed; please try again.',
+      localSaved: 'Your rating was saved.',
+      saved: function (n, avg) {
+        return 'Saved — ' + n + ' rating' + (n > 1 ? 's' : '') + ' so far · average ' + avg + ' of 5';
+      },
+      savedLocal: function (n) { return 'Your rating was saved — ' + n + ' rating' + (n > 1 ? 's' : '') + ' in this browser.'; },
+      total: function (n, avg) {
+        return n + ' rating' + (n > 1 ? 's' : '') + ' so far · average ' + avg + ' of 5';
+      },
+      votedBefore: function (v) { return 'Your previous rating: ' + v + ' stars — you can change it.'; },
+      zero: 'No ratings yet — be the first.'
+    };
+
+    roots.forEach(function (root) {
+      var slug = root.getAttribute('data-slug') || '';
+      var lang = root.getAttribute('data-lang') || (isFa ? 'fa' : 'en');
+      var stars = Array.prototype.slice.call(root.querySelectorAll('.star'));
+      var submit = root.querySelector('.rate-submit');
+      var msg = root.querySelector('.rate-msg');
+      if (!stars.length || !submit || !msg || !slug) return;
+
+      var LS_MY = 'arno_rate_my_' + slug + '_' + lang;
+      var LS_AG = 'arno_rate_agg_' + slug + '_' + lang;
+      var selected = 0, busy = false;
+
+      function readJson(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+      function writeJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+      function paint(n) {
+        stars.forEach(function (b, i) { b.classList.toggle('on', i < n); });
+      }
+      function myVote() { return parseInt(readJson(LS_MY) || 0, 10) || 0; }
+
+      selected = myVote();
+      if (selected) { paint(selected); msg.textContent = L.votedBefore(selected); }
+
+      stars.forEach(function (b, i) {
+        b.addEventListener('mouseenter', function () { paint(i + 1); });
+        b.addEventListener('focus', function () { paint(i + 1); });
+        b.addEventListener('click', function () {
+          selected = i + 1;
+          writeJson(LS_MY, selected);
+          paint(selected);
+          msg.classList.remove('err'); msg.classList.remove('ok');
+          msg.textContent = '';
+        });
+      });
+      root.querySelector('.stars').addEventListener('mouseleave', function () { paint(selected || 0); });
+
+      function showTotal(n, avg) {
+        if (n > 0) { msg.classList.remove('err'); msg.classList.add('ok'); msg.textContent = L.total(n, avg); }
+        else { msg.classList.remove('ok', 'err'); msg.textContent = L.zero; }
+      }
+
+      /* current totals: server first, local aggregate as offline fallback */
+      API.getRatings(slug, lang).then(function (r) {
+        if (r && r.ok && r.data) showTotal(r.data.votes, r.data.avg || 0);
+      }).catch(function () {
+        var agg = readJson(LS_AG);
+        if (agg && agg.n) showTotal(agg.n, agg.n ? Math.round((agg.sum / agg.n) * 10) / 10 : 0);
+      });
+
+      submit.addEventListener('click', function () {
+        if (busy) return;
+        if (!selected) {
+          msg.classList.remove('ok'); msg.classList.add('err');
+          msg.textContent = L.pick;
+          return;
+        }
+        busy = true;
+        var old = submit.querySelector('span');
+        var oldTxt = old ? old.textContent : '';
+        if (old) old.textContent = isFa ? 'در حال ثبت…' : 'Sending…';
+        API.postRating({ slug: slug, lang: lang, stars: selected, website: '' }).then(function (r) {
+          if (r && r.ok && r.data && typeof r.data.votes === 'number') {
+            writeJson(LS_AG, { n: r.data.votes, sum: r.data.sum });
+            msg.classList.remove('err'); msg.classList.add('ok');
+            msg.textContent = L.saved(r.data.votes, r.data.avg || 0);
+          } else { throw new Error('bad response'); }
+        }).catch(function () {
+          var agg = readJson(LS_AG) || { n: 0, sum: 0 };
+          agg.n += 1; agg.sum += selected;
+          writeJson(LS_AG, agg);
+          msg.classList.remove('err'); msg.classList.add('ok');
+          msg.textContent = L.savedLocal(agg.n);
+        }).then(function () {
+          busy = false;
+          if (old) old.textContent = oldTxt;
+        });
       });
     });
   }
@@ -1246,6 +1362,7 @@
     setupGallery();
     setupFilters();
     setupForms();
+    setupRatings();
     setupApiLists();
     setupMega();
     setupDock();

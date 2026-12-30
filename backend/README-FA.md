@@ -31,6 +31,7 @@ backend/
 │   ├── contact.php       ← دریافت فرم تماس (عمومی + ضد اسپم)
 │   ├── messages.php      ← صندوق پیام‌ها (نیاز به توکن)
 │   ├── articles.php      ← CRUD مقاله‌ها
+│   ├── ratings.php       ← امتیاز ستاره‌ای مقاله‌ها (عمومی)
 │   ├── projects.php      ← CRUD پروژه‌ها
 │   ├── upload.php        ← آپلود تصویر + فهرست رسانه‌ها
 │   ├── settings.php      ← همگام‌سازی تنظیمات پنل
@@ -151,6 +152,8 @@ VALUES ('article', 'my-first-article', 'fa', 'عنوان مقاله من', 'خل
 | متد | آدرس | دسترسی | کار |
 |---|---|---|---|
 | GET | `/backend/api/ping.php` | عمومی | تست سلامت + وضعیت دیتابیس |
+| GET | `/backend/api/ratings.php?slug=&lang=` | عمومی | جمع امتیازهای یک مقاله |
+| POST | `/backend/api/ratings.php` | عمومی | ثبت یک رأی (۱ تا ۵ ستاره، یک رأی برای هر IP) |
 | POST | `/backend/api/auth.php` `{pin}` | عمومی | ورود → `token` (۲۴ ساعت اعتبار) |
 | GET | `/backend/api/auth.php` | توکن | اعتبارسنجی توکن |
 | POST | `/backend/api/contact.php` | عمومی | ثبت پیام فرم تماس (honeypot + محدودیت ۵ پیام در ۱۰ دقیقه از هر IP) |

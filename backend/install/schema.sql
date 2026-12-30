@@ -58,3 +58,16 @@ CREATE TABLE IF NOT EXISTS arno_media (
   size INT UNSIGNED NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- v4.26: امتیاز ستاره‌ای مقاله‌ها — یک رأی برای هر بازدیدکننده به‌ازای هر مقاله
+CREATE TABLE IF NOT EXISTS arno_article_ratings (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  slug VARCHAR(190) NOT NULL,
+  lang ENUM('fa','en') NOT NULL DEFAULT 'fa',
+  stars TINYINT UNSIGNED NOT NULL,
+  ip VARCHAR(45) DEFAULT '',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_rating (slug, lang, ip),
+  KEY idx_rating_slug (slug, lang)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

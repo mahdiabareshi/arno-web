@@ -99,6 +99,7 @@ function arno_ensure_schema(PDO $pdo) {
                 size INTEGER DEFAULT 0,
                 created_at TEXT
             )");
+            arno_ensure_ratings($pdo);
         }
         return;
     }
@@ -151,6 +152,40 @@ function arno_ensure_schema(PDO $pdo) {
         size INT UNSIGNED NOT NULL DEFAULT 0,
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    arno_ensure_ratings($pdo);
+}
+
+/* article star ratings — one row per (slug, lang, visitor ip);
+   called by api/ratings.php and safe to call from anywhere */
+function arno_ensure_ratings(PDO $pdo) {
+    if (arno_driver() === 'sqlite') {
+        $has = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name='arno_article_ratings'")->fetch();
+        if ($has) return;
+        $pdo->exec("CREATE TABLE IF NOT EXISTS arno_article_ratings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            slug TEXT NOT NULL,
+            lang TEXT NOT NULL DEFAULT 'fa',
+            stars INTEGER NOT NULL,
+            ip TEXT DEFAULT '',
+            created_at TEXT NOT NULL
+        )");
+        $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS uq_rating ON arno_article_ratings (slug, lang, ip)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_rating_slug ON arno_article_ratings (slug, lang)');
+        return;
+    }
+    $has = $pdo->query("SHOW TABLES LIKE 'arno_article_ratings'")->fetch();
+    if ($has) return;
+    $pdo->exec("CREATE TABLE IF NOT EXISTS arno_article_ratings (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        slug VARCHAR(190) NOT NULL,
+        lang ENUM('fa','en') NOT NULL DEFAULT 'fa',
+        stars TINYINT UNSIGNED NOT NULL,
+        ip VARCHAR(45) DEFAULT '',
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        UNIQUE KEY uq_rating (slug, lang, ip),
+        KEY idx_rating_slug (slug, lang)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 }
 
 /* now() in DB-compatible format */
@@ -159,7 +194,7 @@ function arno_now() {
     return date('Y-m-d H:i:s');
 }
 
-/* rate limit: count rows in last N minutes */
+/* rate limit: count rows in last N minutes (works for every table) */
 function arno_rate_count($table, $minutes) {
     $pdo = arno_db();
     if (arno_driver() === 'sqlite') {

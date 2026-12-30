@@ -232,7 +232,7 @@ html[lang=fa] .filters button{letter-spacing:.02em;font-size:12px}
 /* ---------- Services ---------- */
 .services-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#303131}
 .service-card{min-height:390px;background:#101111;position:relative;overflow:hidden}
-.service-card img{height:100%;object-fit:cover;filter:brightness(.45) saturate(.72);transition:transform .75s var(--ease),filter .75s}
+.service-card img{width:100%;height:100%;object-fit:cover;filter:brightness(.45) saturate(.72);transition:transform .75s var(--ease),filter .75s}
 .service-card:hover img{transform:scale(1.05);filter:brightness(.62) saturate(.9)}
 .service-card .copy{position:absolute;inset:0;padding:32px 30px;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(0deg,rgba(0,0,0,.84),transparent 72%)}
 .service-card h3{font-size:23px;margin:10px 0 12px}
@@ -1182,3 +1182,40 @@ html.instant .cta h2,html.instant .page-hero .index,html.instant .page-hero p,
 html.instant .page-hero h1,html.instant .hero h1 i,html.instant .hero .eyebrow,
 html.instant .hero-copy p,html.instant .hero-copy .btn,html.instant .rv>*{
   opacity:1!important;transform:none!important;clip-path:none!important;transition:none!important}
+
+/* ============================================================
+   v4.26 — article extras: TOC (آنچه در این مقاله می‌خوانیم) ·
+   star rating (این پست چقدر مفید بود؟) · free consultation box
+   ============================================================ */
+.article-toc{margin:40px 0 8px;padding:32px 34px;border:1px solid rgba(198,160,95,.35);background:rgba(198,160,95,.055)}
+.article-toc .toc-head{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.article-toc .toc-ico{display:grid;place-items:center;width:42px;height:42px;border:1px solid rgba(198,160,95,.5);border-radius:4px;color:var(--gold);flex:0 0 auto}
+.article-toc .toc-ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.article-toc h2{font-size:20px;margin:0}
+html[lang=fa] .article-toc h2{font-size:17px}
+.article-toc ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 26px}
+.article-toc li a{display:flex;align-items:baseline;gap:12px;padding:8px 4px;border-bottom:1px solid #262727;color:#d8d4cb;font-size:14.5px;line-height:1.9;transition:color .3s,border-color .3s}
+html[lang=fa] .article-toc li a{font-size:13.5px}
+.article-toc li a b{font-family:var(--ff-display);color:var(--gold);font-size:13px;min-width:24px;text-align:center;flex:0 0 auto}
+.article-toc li a:hover{color:var(--gold);border-color:rgba(198,160,95,.55)}
+@media(max-width:760px){.article-toc{padding:24px 20px;margin-top:32px}.article-toc ol{grid-template-columns:1fr;gap:0}}
+.article-body h2[id]{scroll-margin-top:96px}
+.article-rating{margin:60px 0 0;padding:40px 34px;border:1px solid #2a2b2b;background:#101111;text-align:center}
+.article-rating h2{font-size:24px;margin:0 0 8px}
+html[lang=fa] .article-rating h2{font-size:19px}
+.article-rating .rate-hint{font-size:12.5px;color:#8f8b83;margin:0 0 20px}
+.article-rating .stars{display:flex;gap:8px;justify-content:center}
+.star{background:none;border:0;padding:6px;cursor:pointer;color:#56534d;transition:transform .18s var(--ease),color .18s;-webkit-tap-highlight-color:transparent}
+.star svg{width:32px;height:32px;fill:currentColor;display:block;pointer-events:none}
+.star:hover{transform:scale(1.14)}
+.star.on{color:var(--gold)}
+.article-rating .rate-actions{margin-top:22px;display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}
+.rate-msg{font-size:13px;color:#c6c2ba}
+.rate-msg.ok{color:var(--gold)}
+.rate-msg.err{color:#d08a7a}
+.article-consult{margin:60px 0 0;padding:44px 40px;border:1px solid #2a2b2b;background:#101111;display:grid;grid-template-columns:.9fr 1.1fr;gap:40px;align-items:start}
+.article-consult .ac-copy .index{color:var(--gold);font-size:11px;letter-spacing:.16em;margin-bottom:14px}
+.article-consult .ac-copy h2{font-size:30px;margin:0 0 14px}
+html[lang=fa] .article-consult .ac-copy h2{font-size:24px}
+.article-consult .ac-copy p{font-size:13.5px;color:#b5b1a9;line-height:2.05;margin:0}
+@media(max-width:900px){.article-consult{grid-template-columns:1fr;gap:26px;padding:32px 22px;margin-top:44px}}
