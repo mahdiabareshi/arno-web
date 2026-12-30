@@ -492,7 +492,7 @@
       '<p class="aa-sub">برای ورود، کد چهاررقمی را وارد کنید</p>' +
       '<div class="aa-dots"><i></i><i></i><i></i><i></i></div>' +
       '<div class="aa-pad"></div>' +
-      '<div class="aa-hint">' + (srvReady() ? 'حالت متصل به سرور — کد ورود را وارد کنید' : 'کد ورود محلی: <b>' + esc(S.pin) + '</b>') + '</div>' +
+      '<div class="aa-hint">' + (srvReady() ? 'اتصال به سرور برقرار است' : 'برای ورود، کد چهاررقمی مدیر را وارد کنید') + '</div>' +
       '<div class="aa-err"></div>' +
       '</div>';
     var pad = lockEl.querySelector('.aa-pad');
@@ -583,7 +583,7 @@
       '<aside class="aa-side">' +
       '<div class="aa-brand"><img src="' + logoSrc() + '" alt="ARNO"><div><b>پنل مدیریت آرنو</b><span>v5.0</span></div></div>' +
       '<nav class="aa-nav"></nav>' +
-      '<div class="aa-side-foot" id="aa-side-note">تمام تغییرات فقط در مرورگر شما ذخیره می‌شود.<br><b>ARNO Admin</b></div>' +
+      '<div class="aa-side-foot" id="aa-side-note">تغییرات در مرورگر شما ذخیره می‌شود و با اتصال به سرور روی دیتابیس ثبت می‌گردد.<br><b>ARNO Admin</b></div>' +
       '</aside>' +
       '<div class="aa-main">' +
       '<div class="aa-top"><h1 id="aa-title">داشبورد</h1><span class="aa-api-chip" id="aa-api-chip">در حال اتصال…</span><span class="aa-save"><i></i>ذخیره خودکار فعال</span>' +
@@ -1156,8 +1156,8 @@
     var projects = REGISTRY.filter(function (r) { return r[2] === 'project' && r[1] === 'fa'; }).length;
     root.innerHTML =
       '<div class="aa-hero"><span class="aa-tag">پنل مدیریت آرنو</span>' +
-      '<h2>خوش آمدید — همه‌ی ' + toFa(AUDIT.pages) + ' صفحه بررسی و به پنل متصل شد.</h2>' +
-      '<p>بررسی خط‌به‌خط کامل انجام شد: ' + toFa(AUDIT.images) + ' تصویر (متن جایگزین ' + toFa(AUDIT.altFixed) + ' تصویر تکمیل شد)، ' + toFa(AUDIT.sections) + ' بخش، ' + toFa(AUDIT.forms) + ' فرم تماس. هر موردی که نیازمند تغییر، افزودن یا حذف بود در همین پنل قابل مدیریت است.</p></div>' +
+      '<h2>به پنل مدیریت آرنو خوش آمدید.</h2>' +
+      '<p>از این پنل برای مدیریت صفحات، مقالات، پروژه‌ها، پیام‌های دریافتی و ظاهر سایت استفاده کنید. تغییرات در مرورگر ذخیره می‌شود و با اتصال به سرور، روی دیتابیس ثبت می‌گردد.</p></div>' +
       '<div class="aa-stats">' +
       stat(toFa(AUDIT.pages), 'صفحه (فا + انگلیسی)') +
       stat(toFa(articles), 'مقاله') +
@@ -1334,7 +1334,7 @@
 
   function vProjects(root) {
     var list = REGISTRY.filter(function (r) { return r[2] === 'project' && r[1] === 'fa'; });
-    root.innerHTML = '<div class="aa-btool"><button class="aa-btn gold" id="aa-new-project" type="button">＋ افزودن پروژه جدید</button><span class="aa-note" style="margin:0">پروژه را روی قالب کیس‌استادی آرنو بسازید: پیش‌نمایش، دانلود HTML و منوی سئو دارد.</span></div>' + draftCard('project') + '<p class="aa-note" style="margin:0 0 16px">مدیریت ۶ پروژه‌ی نمونه — خاموش‌کردن، کارت را از صفحه‌ی «پروژه‌ها» حذف می‌کند.</p><div class="aa-card" style="padding:6px 18px" id="aa-prlist"></div>';
+    root.innerHTML = '<div class="aa-btool"><button class="aa-btn gold" id="aa-new-project" type="button">＋ افزودن پروژه جدید</button><span class="aa-note" style="margin:0">پروژه را روی قالب کیس‌استادی آرنو بسازید: پیش‌نمایش، دانلود HTML و منوی سئو دارد.</span></div>' + draftCard('project') + '<p class="aa-note" style="margin:0 0 16px">مدیریت پروژه‌های کیس‌استادی — خاموش‌کردن هر کارت، آن را از صفحه‌ی «پروژه‌ها» حذف می‌کند.</p><div class="aa-card" style="padding:6px 18px" id="aa-prlist"></div>';
     wireDraftButtons(root);
     wireNewButtons(root);
     var host = root.querySelector('#aa-prlist');
@@ -1472,7 +1472,7 @@
       '<div class="aa-row">' + field('کد فعلی (چهاررقمی)', S.pin, 'aa-f-pin') + '<div class="aa-field"><label>&nbsp;</label><button class="aa-btn gold" id="aa-pin-save" type="button" style="width:100%">ذخیره کد</button></div></div>' +
       '</div>' +
       '<div class="aa-card"><h3>' + ico('gear') + 'اتصال به سرور (بک‌اند PHP)</h3>' +
-      '<div class="aa-row">' + field('آدرس API — مثال: backend/api یا https://arnoarc.com/backend/api', (function () { try { return localStorage.getItem('arno_api_base_v1') || 'backend/api'; } catch (e) { return 'backend/api'; } })(), 'aa-f-api') + '<div class="aa-field"><label>&nbsp;</label><button class="aa-btn gold" id="aa-api-save" type="button" style="width:100%">ذخیره و تست اتصال</button></div></div>' +
+      '<div class="aa-row">' + field('آدرس API — مثال: backend/api یا https://arnoarc.com/backend/api', (function () { try { return localStorage.getItem('arno_api_base_v1') || 'backend/api'; } catch (e) { return 'backend/api'; } })(), 'aa-f-api') + '<div class="aa-field"><label>&nbsp;</label><button class="aa-btn gold" id="aa-api-save" type="button" style="width:100%">ذخیره و بررسی اتصال</button></div></div>' +
       '<p class="aa-note">وضعیت فعلی: ' + (srvReady() ? '<b style="color:#c6a05f">متصل به سرور</b>' : 'آفلاین (ذخیره در همین مرورگر)') + '. در حالت متصل، پیام‌ها، مقاله‌ها، پروژه‌ها و تنظیمات روی دیتابیس ذخیره می‌شوند.</p></div>' +
       '<div class="aa-card"><h3>' + ico('down') + 'پشتیبان‌گیری تنظیمات</h3>' +
       '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="aa-btn" id="aa-exp" type="button">' + ico('down') + '<span>دانلود فایل پشتیبان</span></button>' +
@@ -1494,7 +1494,7 @@
     if (apiBtn) apiBtn.addEventListener('click', function () {
       var v = document.getElementById('aa-f-api').value.trim().replace(/\/+$/, '');
       try { localStorage.setItem('arno_api_base_v1', v); } catch (err) { }
-      toast('آدرس ذخیره شد — در حال تست اتصال…');
+      toast('آدرس ذخیره شد — در حال بررسی اتصال…');
       if (window.ARNOAPI) {
         window.__arnoSrvAuthed = false;
         window.ARNOAPI.probe(true).then(function (on) {

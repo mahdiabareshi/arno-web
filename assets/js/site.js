@@ -200,22 +200,21 @@
       el.dataset.ioBound = '1';
       ioEngine.observe(el);
     });
-    /* skip guard: a fast fling can jump an element clean OVER the viewport in
-       one frame, so the observer never sees it intersecting. Anything scrolled
-       PAST (fully above the viewport) is revealed instantly by this tiny
-       rAF-throttled pass — nothing is ever skipped, nothing pops late.
-       The list shrinks as elements reveal; at page bottom the cost is zero. */
+    /* skip guard (v4.25 hardened): a fast fling can jump an element clean OVER
+       the viewport in one frame — and IO delivery itself can lag seconds behind
+       smooth scrolling (client-visible as images that "never come"). This tiny
+       rAF-throttled scroll pass now reveals anything OFF-SCREEN ABOVE **and**
+       anything already INSIDE the viewport on the very next frame, so reveal
+       timing can never drift late. The list shrinks as elements reveal; when
+       it empties the pass costs nothing. */
     var skipTick = false;
     function skipPass() {
       skipTick = false;
-      if (!pending.length) return; /* v4.24: nothing left to guard → zero work */
-      var atEnd = (window.scrollY + window.innerHeight) >= (docEl.scrollHeight - 4);
+      if (!pending.length) return; /* nothing left to guard → zero work */
+      var vh = window.innerHeight;
       for (var i = pending.length - 1; i >= 0; i--) {
         var r = pending[i].getBoundingClientRect();
-        /* scrolled fully past → show instantly (it is off-screen anyway);
-           at the very bottom of the page → show anything still in view,
-           so no element can sit hidden inside the last-pixel band */
-        if (r.bottom < 0 || (atEnd && r.top < window.innerHeight && r.bottom > 0)) revealEl(pending[i]);
+        if (r.bottom < 0 || (r.top < vh && r.bottom > 0)) revealEl(pending[i]);
       }
     }
     function requestSkipPass() { if (!skipTick) { skipTick = true; requestAnimationFrame(skipPass); } }
@@ -1039,20 +1038,26 @@
 
   /* ---------- Hidden admin access: 4 quick taps on the ARNO logo ---------- */
   var ASSET_BASE = (function () {
-    var s = $('script[src$="site.js"]');
+    /* v4.25 fix: src ends with a cache-busting query (?v=…) so [src$="site.js"]
+       stopped matching — the admin assets were then fetched from a wrong path
+       and the panel silently never opened ("no admin panel"). Match anywhere
+       in the src instead. */
+    var s = document.querySelector('script[src*="site.js"]');
     return s ? s.src.replace(/js\/site\.js.*$/, '') : '';
   })();
+  var ADMIN_V = '425';
   window.__arnoEnsureAdmin = function (cb) {
     if (window.__arnoAdminBooted) { if (cb) cb(); return; }
     if (!document.getElementById('arno-admin-css')) {
       var l = document.createElement('link');
-      l.id = 'arno-admin-css'; l.rel = 'stylesheet'; l.href = ASSET_BASE + 'css/admin.css';
+      l.id = 'arno-admin-css'; l.rel = 'stylesheet'; l.href = ASSET_BASE + 'css/admin.css?v=' + ADMIN_V;
       document.head.appendChild(l);
     }
     var s = document.createElement('script');
-    s.src = ASSET_BASE + 'js/admin.js';
+    s.src = ASSET_BASE + 'js/admin.js?v=' + ADMIN_V;
     s.defer = true;
     s.addEventListener('load', function () { if (cb) cb(); });
+    s.addEventListener('error', function () { if (cb) cb(); }); /* never wedge the tap */
     document.head.appendChild(s);
   };
   (function () {

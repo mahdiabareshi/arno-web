@@ -163,6 +163,12 @@ html[lang=fa] .p-num,html[lang=fa] .scope-row b{font-family:var(--ff-display-fa)
 .home-panel h2{font-size:42px;line-height:1.08;margin:12px 0 20px}
 html[lang=fa] .home-panel h2{font-size:34px;line-height:1.35}
 .home-panel p{color:#aaa;font-size:13.5px}
+/* v4.25: ABOUT panel — icon note row fills the empty space under the lead text */
+.hp-note{display:flex;align-items:flex-start;gap:14px;margin-top:22px;padding-top:20px;border-top:1px solid rgba(255,255,255,.09)}
+.hp-note-ic{flex:none;width:44px;height:44px;border:1px solid rgba(198,160,95,.5);border-radius:12px;display:grid;place-items:center;color:var(--gold);background:rgba(198,160,95,.06)}
+.hp-note-ic svg{width:22px;height:22px}
+.hp-note p{margin:0;font-size:13px;line-height:1.85;color:rgba(247,245,239,.72)}
+.hp-note b{color:var(--gold2);font-weight:500}
 .about-media{height:300px;overflow:hidden;margin-top:30px;position:relative}
 .about-media img{height:100%;object-fit:cover;transition:transform .7s var(--ease)}
 .home-panel:hover .about-media img{transform:scale(1.045)}
@@ -244,8 +250,10 @@ html[lang=fa] .service-card .num{font-family:var(--ff-display-fa)}
 html[lang=fa] .quote q{font-family:var(--ff-display-fa);font-size:32px;line-height:1.8;font-weight:550}
 .quote cite{margin-top:30px;color:var(--gold);font-size:11px;letter-spacing:.15em;text-transform:uppercase;font-style:normal}
 html[lang=fa] .quote cite{letter-spacing:.03em}
-.quote-image{overflow:hidden}
-.quote-image img{height:100%;object-fit:cover;filter:brightness(.64) saturate(.7)}
+/* v4.25: ARNO TEAM image — rounded golden frame (client request) */
+.quote-image{overflow:hidden;border-radius:22px;border:1px solid rgba(198,160,95,.45);box-shadow:inset 0 0 0 1px rgba(198,160,95,.10),0 24px 60px rgba(0,0,0,.45)}
+.quote-image img{height:100%;object-fit:cover;filter:brightness(.8) saturate(.82)}
+@media(max-width:760px){.quote-image{border-radius:16px}}
 
 /* ---------- Dual / articles rows ---------- */
 .dual{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#292a2a}
